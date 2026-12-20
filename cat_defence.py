@@ -129,6 +129,7 @@ UPDATES = [
     ("m", "A secret cat has appeared... can you find the code to unlock it?"),
     ("p", "New red Secret rarity. Secret cats stay hidden behind a question mark."),
     ("p", "Update log no longer gives away secrets."),
+    ("p", "The gold badge cheat code has changed."),
 ]
 
 
@@ -1743,14 +1744,14 @@ class Game:
                     elif e.key == pygame.K_SPACE and self.screen == "play":
                         self.shoot()
                     elif self.screen == "home" and e.unicode:
-                        # secret code: type GOLD on the home screen to get every gold badge
+                        # secret code: type HACKING on the home screen (Oli) to get every gold badge
                         self.typed = (getattr(self, "typed", "") + e.unicode.lower())[-20:]
                         if self.typed.replace(" ", "").endswith("chickendefence"):  # secret code (Oli): unlocks Nugget the chicken
                             self.typed = ""
                             self.save.stats["chicken"] = 1
                             self.save.write()
                             self.screen = "skin"
-                        if self.typed.endswith("gold"):
+                        if self.typed.endswith("hacking"):
                             self.typed = ""
                             for b in BADGES:
                                 self.save.stats[b["id"]] = max(self.save.stats.get(b["id"], 0), b["goals"][2])

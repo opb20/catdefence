@@ -362,7 +362,8 @@ const UPDATES=[
   ["p","Buttons can no longer be highlighted on a phone."],
   ["m","A secret cat has appeared... can you find the code to unlock it?"],
   ["p","New red Secret rarity. Secret cats stay hidden behind a question mark."],
-  ["p","Update log no longer gives away secrets."]];
+  ["p","Update log no longer gives away secrets."],
+  ["p","The gold badge cheat code has changed."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -453,12 +454,12 @@ addEventListener('keydown',e=>{
   keys[e.key]=1;
   if((e.key===' '||e.key==='Spacebar')&&!e.repeat)shoot();
   if((e.key==='p'||e.key==='P'||e.key==='Escape')&&!e.repeat&&S&&VIEW==='desert'){if(S.mode==='play')pause();else if(S.mode==='pause')resume()}
-  // secret code: type GOLD on the home screen to get every gold badge
+  // secret code: type HACKING on the home screen (Oli) to get every gold badge
   if(!document.getElementById('home').hidden&&!over.hidden&&e.key.length===1){
     typed=(typed+e.key.toLowerCase()).slice(-20);
     // secret code (Oli): type CHICKEN DEFENCE to unlock Nugget the chicken
     if(typed.replace(/ /g,'').endsWith('chickendefence')){typed='';STATS.chicken=1;store.set('catdef-stats',JSON.stringify(STATS));show('pSkin')}
-    if(typed.endsWith('gold')){typed='';for(const b of BADGES)STATS[b.id]=Math.max(STATS[b.id]||0,b.goals[2]);store.set('catdef-stats',JSON.stringify(STATS));show('pBadges')}
+    if(typed.endsWith('hacking')){typed='';for(const b of BADGES)STATS[b.id]=Math.max(STATS[b.id]||0,b.goals[2]);store.set('catdef-stats',JSON.stringify(STATS));show('pBadges')}
   }
 });
 let typed='';
