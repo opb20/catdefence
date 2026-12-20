@@ -363,7 +363,8 @@ const UPDATES=[
   ["m","A secret cat has appeared... can you find the code to unlock it?"],
   ["p","New red Secret rarity. Secret cats stay hidden behind a question mark."],
   ["p","Update log no longer gives away secrets."],
-  ["p","The gold badge cheat code has changed."]];
+  ["p","A secret code has changed... what does it do now?"],
+  ["p","Update log keeps secret codes secret."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}

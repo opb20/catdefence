@@ -129,7 +129,8 @@ UPDATES = [
     ("m", "A secret cat has appeared... can you find the code to unlock it?"),
     ("p", "New red Secret rarity. Secret cats stay hidden behind a question mark."),
     ("p", "Update log no longer gives away secrets."),
-    ("p", "The gold badge cheat code has changed."),
+    ("p", "A secret code has changed... what does it do now?"),
+    ("p", "Update log keeps secret codes secret."),
 ]
 
 
