@@ -82,6 +82,17 @@ button,canvas,.opt,#pad{-webkit-user-select:none;user-select:none;-webkit-touch-
   #pad button{position:fixed;pointer-events:auto;width:82px;min-height:0;height:min(38dvh,140px);padding:0;font-size:17px;border-radius:24px;touch-action:none;flex:none}
   #bu{left:6px;top:8dvh}#bd{left:6px;bottom:8dvh}#bf{right:6px;top:50%;transform:translateY(-50%);height:min(60dvh,220px)!important}
 }
+/* rooms inside the castle (Oli): menus fade in once the camera arrives, cards sit on shelves and cushions */
+.panel.arrive{animation:arrive .3s ease-out .42s both}.panel.arrive.late{animation-delay:.8s}
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}}
+#pGun .opts{row-gap:22px}#pGun .opt{position:relative;overflow:visible}
+#pGun .opt::after{content:"";position:absolute;left:-10px;right:-10px;bottom:-14px;height:10px;border-radius:3px;background:linear-gradient(#a8743c,#7a4a26);box-shadow:0 4px 0 #0003;pointer-events:none}
+.badges{row-gap:24px}.badge{position:relative}
+.badge::after{content:"";position:absolute;left:-6px;right:-6px;bottom:-14px;height:10px;border-radius:3px;background:linear-gradient(#d4a017,#8a6508);box-shadow:0 4px 0 #0004;pointer-events:none}
+#pSkin .opt{position:relative;overflow:visible}
+#pSkin .opt::after{content:"";position:absolute;left:4px;right:4px;bottom:-9px;height:14px;border-radius:50%;background:#e8507a;box-shadow:0 3px 0 #0003;z-index:-1;pointer-events:none}
+#pSkin .sect:last-child .opt::after{background:#5a7bd6}
+#pLog #logList{max-height:300px}
 </style>
 </head>
 <body>
@@ -277,6 +288,10 @@ const panels=['home','pGun','pSkin','pBadges','pReset','pEnd','pPause','pReveal'
 function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
   const paused=S&&S.mode==='pause'&&(id==='pPause'||id==='pBadges');
   if(id!=='pEnd'&&!paused){VIEW='inside';PAN=-1;S=null}
+  if(VIEW==='inside'&&id!=='pReveal'){const r=ROOM_OF[id]||'hq',el=document.getElementById(id);
+    // the menu appears once the camera reaches its room (or the notice board lands)
+    if(r!==ROOM||id==='pLog'){el.classList.remove('arrive','late');void el.offsetWidth;el.classList.add('arrive');if(id==='pLog')el.classList.add('late')}
+    ROOM=r;BOARD=id==='pLog'?performance.now()/1000:-1}
   over.classList.toggle('inside',VIEW==='inside');
   if(id==='home')document.getElementById('chosen').textContent='Weapon: '+GUNS[SEL.gun].name+' · Cat: '+SKINS[SEL.skin].name;
   if(id==='pGun')renderOpts('gunOpts',GUNS,'gun');
@@ -364,7 +379,8 @@ const UPDATES=[
   ["p","New red Secret rarity. Secret cats stay hidden behind a question mark."],
   ["p","Update log no longer gives away secrets."],
   ["p","A secret code has changed... what does it do now?"],
-  ["p","Update log keeps secret codes secret."]];
+  ["p","Update log keeps secret codes secret."],
+  ["m","New rooms in the castle! The update log is on a notice board, badges sit on a trophy shelf, weapons on wall shelves and cats in a cushion fort."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -692,6 +708,65 @@ function inside(){
   // light from the doorway on the right
   g.fillStyle='#ffe9b022';g.beginPath();g.moveTo(W,H/2-110);g.lineTo(W,H-120);g.lineTo(W-120,H-120);g.closePath();g.fill();
   g.fillStyle='#3a1d10';g.font='400 22px "Luckiest Guy",sans-serif';g.fillStyle='#8a5a2b';g.beginPath();g.roundRect(830,166,108,34,6);g.fill();g.fillStyle='#ffd23f';g.fillText('CAT HQ',846,192);
+}
+// ---- rooms inside the castle (Oli): weapons to the right, trophy shelf below, cushion fort above, notice board for the log ----
+let ROOM='hq',BOARD=-1;const CAM={x:0,y:0,t:0},ROOM_POS={hq:[0,0],weapons:[W,0],badges:[0,H],cats:[0,-H]},ROOM_OF={pGun:'weapons',pBadges:'badges',pSkin:'cats'};
+function cbWall(a,b){const w=g.createLinearGradient(0,0,0,H);w.addColorStop(0,a);w.addColorStop(1,b);g.fillStyle=w;g.fillRect(0,0,W,H);
+  g.strokeStyle='#a8743c44';g.lineWidth=2;for(let x=8;x<W;x+=14){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}}
+function weaponRoom(){
+  cbWall('#d2a062','#b8844a');
+  // pegboard on the wall
+  g.fillStyle='#b07a40';g.beginPath();g.roundRect(24,52,W-48,H-130,12);g.fill();
+  g.fillStyle='#7a4c22';for(let y=70;y<H-86;y+=22)for(let x=42;x<W-30;x+=22){g.beginPath();g.arc(x,y,2.2,0,6.28);g.fill()}
+  g.strokeStyle='#6b4423';g.lineWidth=6;g.beginPath();g.roundRect(24,52,W-48,H-130,12);g.stroke();
+  // crossed swords in the top corners
+  for(const [cx,s] of[[70,1],[W-70,-1]]){g.save();g.translate(cx,96);for(const a of[-.7,.7]){g.save();g.rotate(a*s);g.fillStyle='#cfd6de';g.fillRect(-3,-34,6,52);g.fillStyle='#8a5a2b';g.fillRect(-10,16,20,5);g.fillRect(-3,20,6,14);g.restore()}g.restore()}
+  // floor with ammo crates
+  g.fillStyle='#8a5a2b';g.fillRect(0,H-70,W,70);g.strokeStyle='#6b4423';g.lineWidth=3;g.beginPath();g.moveTo(0,H-70);g.lineTo(W,H-70);g.stroke();
+  for(const [x,w2,h2] of[[40,90,60],[120,70,46],[W-150,110,64]]){g.fillStyle='#c8955a';g.fillRect(x,H-20-h2,w2,h2);g.strokeStyle='#8a5a2b';g.lineWidth=3;g.strokeRect(x,H-20-h2,w2,h2);g.beginPath();g.moveTo(x,H-20-h2);g.lineTo(x+w2,H-20);g.stroke()}
+  g.fillStyle='#3a1d10';g.font='800 13px Nunito,sans-serif';g.fillText('AMMO',W-122,H-46);
+}
+function trophyRoom(){
+  // dark wooden panelling
+  for(let x=0,i=0;x<W;x+=40,i++){g.fillStyle=i%2?'#6b4023':'#774a28';g.fillRect(x,0,40,H)}
+  g.strokeStyle='#4a2a14';g.lineWidth=2;for(let x=0;x<W;x+=40){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}
+  g.fillStyle='#d4a017';g.fillRect(0,26,W,6);g.fillRect(0,H-96,W,6);
+  // spotlights shining down on the shelves
+  for(const x of[160,480,800]){const s=g.createRadialGradient(x,0,4,x,0,300);s.addColorStop(0,'#fff3c066');s.addColorStop(1,'#fff3c000');g.fillStyle=s;g.beginPath();g.moveTo(x-16,0);g.lineTo(x+16,0);g.lineTo(x+170,H-96);g.lineTo(x-170,H-96);g.closePath();g.fill();
+    g.fillStyle='#2c3038';g.beginPath();g.roundRect(x-14,0,28,12,4);g.fill()}
+  // red carpet
+  g.fillStyle='#a8232a';g.fillRect(0,H-90,W,90);g.fillStyle='#c0392b';g.fillRect(0,H-90,W,10);
+  // big gold cups on pedestals in the corners
+  for(const x of[64,W-64]){g.fillStyle='#3a1d10';g.fillRect(x-30,H-64,60,50);
+    g.fillStyle='#ffd23f';g.beginPath();g.moveTo(x-24,H-150);g.lineTo(x+24,H-150);g.quadraticCurveTo(x+22,H-104,x,H-100);g.quadraticCurveTo(x-22,H-104,x-24,H-150);g.fill();
+    g.strokeStyle='#ffd23f';g.lineWidth=5;for(const s of[-1,1]){g.beginPath();g.arc(x+s*26,H-134,11,s<0?Math.PI*.5:-Math.PI*.5,s<0?Math.PI*1.5:Math.PI*.5,s>0);g.stroke()}
+    g.fillStyle='#d4a017';g.fillRect(x-6,H-100,12,20);g.fillRect(x-18,H-82,36,10);g.fillStyle='#fff6';g.fillRect(x-14,H-144,5,30)}
+}
+function cushionFort(){
+  cbWall('#cfa06a','#bb8a55');
+  // blanket roof with a saggy edge and fairy lights
+  g.fillStyle='#7d5fd1';g.beginPath();g.moveTo(0,0);g.lineTo(W,0);g.lineTo(W,70);
+  for(let x=W;x>=0;x-=120)g.quadraticCurveTo(x-60,112,x-120,70);g.closePath();g.fill();
+  g.strokeStyle='#9b80e6';g.lineWidth=8;for(let x=30;x<W;x+=60){g.beginPath();g.moveTo(x,0);g.lineTo(x+((x/60|0)%2?10:-10),78);g.stroke()}
+  const LC=['#ff5a5a','#ffd23f','#5fd35a','#5ab4ff','#ff9ad5'];
+  for(let i=0;i<16;i++){const x=30+i*60,y=88+Math.sin(i*1.7)*6,on=Math.sin(t*3+i)>-.3;g.fillStyle=LC[i%5]+(on?'':'77');g.beginPath();g.arc(x,y,5,0,6.28);g.fill();if(on){g.fillStyle=LC[i%5]+'33';g.beginPath();g.arc(x,y,12,0,6.28);g.fill()}}
+  // cushion walls on both sides
+  const CC=['#e8507a','#5a7bd6','#ffd23f','#5fc47a','#ff8a1f','#c9a2f2'];
+  for(const side of[0,1])for(let r=0;r<6;r++){const x=side?W-80+(r%2)*8:-8+(r%2)*8,y=H-60-r*62;g.fillStyle=CC[(r+side*3)%6];g.beginPath();g.roundRect(x,y,88,56,20);g.fill();g.fillStyle='#ffffff33';g.beginPath();g.ellipse(x+44,y+18,28,8,0,0,6.28);g.fill()}
+  // pile of cushions on the floor
+  g.fillStyle='#8a5a2b';g.fillRect(0,H-18,W,18);
+  for(let i=0;i<10;i++){g.fillStyle=CC[i%6];g.beginPath();g.ellipse(60+i*94,H-22,62,22,0,0,6.28);g.fill()}
+}
+const bounce=p=>{const n=7.5625,d=2.75;return p<1/d?n*p*p:p<2/d?n*(p-=1.5/d)*p+.75:p<2.5/d?n*(p-=2.25/d)*p+.9375:n*(p-=2.625/d)*p+.984375};
+function noticeBoard(){
+  const p=Math.min(1,(performance.now()/1000-BOARD)/.8),y=-H*(1-bounce(p));
+  g.save();g.translate(0,y);
+  g.strokeStyle='#5a3418';g.lineWidth=3;for(const x of[230,730]){g.beginPath();g.moveTo(x,-H);g.lineTo(x,22);g.stroke()}
+  g.fillStyle='#7a4a26';g.beginPath();g.roundRect(118,16,724,478,12);g.fill();
+  g.fillStyle='#c9925a';g.beginPath();g.roundRect(134,32,692,446,6);g.fill();
+  g.fillStyle='#a8743c';for(let i=0;i<160;i++){g.beginPath();g.arc(140+(i*97)%680,38+(i*53)%434,1.6,0,6.28);g.fill()}
+  for(const [x,yy] of[[150,48],[810,48],[150,462],[810,462]]){g.fillStyle='#e8303a';g.beginPath();g.arc(x,yy,6,0,6.28);g.fill();g.fillStyle='#fff8';g.beginPath();g.arc(x-2,yy-2,2,0,6.28);g.fill()}
+  g.restore();
 }
 // the thick cardboard wall you walk through on the way out
 function castleWall(){
@@ -1056,12 +1131,19 @@ function tnt(n){
 function draw(){
   if(VIEW==='inside'){
     const p=PAN<0?0:PAN,e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2,cam=e*DOFF;
-    g.save();g.translate(-cam,0);inside();
-    g.translate(W,0);castleWall();
-    g.translate(WALL,0);scene();g.restore();
+    // glide the camera to the room for the open menu
+    const now=performance.now()/1000,dt=Math.min(.05,now-(CAM.t||now)),[tx,ty]=ROOM_POS[ROOM],k=1-Math.exp(-dt*7);CAM.t=now;
+    CAM.x+=(tx-CAM.x)*k;CAM.y+=(ty-CAM.y)*k;if(Math.abs(tx-CAM.x)<.5)CAM.x=tx;if(Math.abs(ty-CAM.y)<.5)CAM.y=ty;
+    g.save();g.translate(-cam-CAM.x,-CAM.y);inside();
+    if(CAM.y<0||ROOM==='cats'){g.save();g.translate(0,-H);cushionFort();g.restore()}
+    if(CAM.y>0||ROOM==='badges'){g.save();g.translate(0,H);trophyRoom();g.restore()}
+    if(PAN<0&&(CAM.x>0||ROOM==='weapons')){g.translate(W,0);weaponRoom()}
+    else{g.translate(W,0);castleWall();g.translate(WALL,0);scene()}
+    g.restore();
     // the cat hops from its cushion out to its spot by the wall
     const sx=INSIDE_CAT.x+(CASTLE+38-INSIDE_CAT.x)*e+(e>0&&e<1?0:0),sy=INSIDE_CAT.y+(H/2-INSIDE_CAT.y)*e-(PAN>0?Math.abs(Math.sin(p*Math.PI*7))*14*(1-e*e):0);
-    g.save();g.translate(sx-(CASTLE+38),0);cat(sy);g.restore();
+    g.save();g.translate(sx-(CASTLE+38)-CAM.x,-CAM.y);cat(sy);g.restore();
+    if(BOARD>=0){g.save();g.translate(-CAM.x,-CAM.y);noticeBoard();g.restore()}
     return}
   scene();
   if(!S){cat(H/2);return}

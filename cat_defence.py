@@ -131,6 +131,7 @@ UPDATES = [
     ("p", "Update log no longer gives away secrets."),
     ("p", "A secret code has changed... what does it do now?"),
     ("p", "Update log keeps secret codes secret."),
+    ("m", "New rooms in the castle! The update log is on a notice board, badges sit on a trophy shelf, weapons on wall shelves and cats in a cushion fort."),
 ]
 
 
@@ -431,6 +432,8 @@ class Game:
         self.bg = self.make_background()
         self.castle_img = self.make_castle()
         self.inside_img = self.make_inside()
+        self.weapon_img, self.trophy_img, self.fort_img = self.make_weapon_room(), self.make_trophy_room(), self.make_fort()
+        self.room, self.cam, self.cam_t, self.board_t = "hq", [0.0, 0.0], 0.0, -1.0
         self.pan = -1.0
         self.log_scroll, self.log_max = 0, 0
 
@@ -855,6 +858,119 @@ class Game:
             p.rrect(a, b, w, h, w / 2, "#4f8a3c")
         p.restore()
 
+    # ---- rooms inside the castle (Oli): weapons to the right, trophy shelf below, cushion fort above, notice board for the log ----
+    ROOM_POS = {"hq": (0, 0), "weapons": (W, 0), "badges": (0, H), "cats": (0, -H)}
+    ROOM_OF = {"gun": "weapons", "badges": "badges", "skin": "cats"}
+
+    @staticmethod
+    def cb_wall(p, a, b):
+        ca, cb = pygame.Color(a), pygame.Color(b)
+        for y in range(0, H, 4):
+            c = ca.lerp(cb, y / H)
+            p.rect(0, y, W, 4, "#%02x%02x%02x" % (c.r, c.g, c.b))
+        for x in range(8, W, 14):
+            p.line(x, 0, x, H, "#a8743c44", 2)
+
+    def make_weapon_room(self):
+        surf = pygame.Surface((W, H))
+        p = Pen(surf)
+        self.cb_wall(p, "#d2a062", "#b8844a")
+        p.rrect(24, 52, W - 48, H - 130, 12, "#6b4423")
+        p.rrect(28, 56, W - 56, H - 138, 10, "#b07a40")
+        for y in range(70, H - 86, 22):
+            for x in range(42, W - 30, 22):
+                p.circle(x, y, 2.2, "#7a4c22")
+        for cx, s in ((70, 1), (W - 70, -1)):  # crossed swords
+            for a in (-.7, .7):
+                r = a * s
+                ca, sa = math.cos(r), math.sin(r)
+                rot = lambda x, y: (cx + x * ca - y * sa, 96 + x * sa + y * ca)
+                p.poly([rot(-3, -34), rot(3, -34), rot(3, 18), rot(-3, 18)], "#cfd6de")
+                p.poly([rot(-10, 16), rot(10, 16), rot(10, 21), rot(-10, 21)], "#8a5a2b")
+        p.rect(0, H - 70, W, 70, "#8a5a2b")
+        p.line(0, H - 70, W, H - 70, "#6b4423", 3)
+        for x, w2, h2 in ((40, 90, 60), (120, 70, 46), (W - 150, 110, 64)):
+            p.rect(x, H - 20 - h2, w2, h2, "#c8955a")
+            p.stroke([(x, H - 20 - h2), (x + w2, H - 20 - h2), (x + w2, H - 20), (x, H - 20)], "#8a5a2b", 3, True)
+            p.line(x, H - 20 - h2, x + w2, H - 20, "#8a5a2b", 3)
+        p.text("AMMO", W - 122, H - 46, 13, INK)
+        return surf
+
+    def make_trophy_room(self):
+        surf = pygame.Surface((W, H))
+        p = Pen(surf)
+        for i, x in enumerate(range(0, W, 40)):
+            p.rect(x, 0, 40, H, "#6b4023" if i % 2 else "#774a28")
+            p.line(x, 0, x, H, "#4a2a14", 2)
+        p.rect(0, 26, W, 6, "#d4a017")
+        p.rect(0, H - 96, W, 6, "#d4a017")
+        for x in (160, 480, 800):  # spotlights
+            p.poly([(x - 16, 0), (x + 16, 0), (x + 170, H - 96), (x - 170, H - 96)], "#fff3c022")
+            p.rrect(x - 14, 0, 28, 12, 4, "#2c3038")
+        p.rect(0, H - 90, W, 90, "#a8232a")
+        p.rect(0, H - 90, W, 10, "#c0392b")
+        for x in (64, W - 64):  # big gold cups
+            p.rect(x - 30, H - 64, 60, 50, INK)
+            p.poly([(x - 24, H - 150), (x + 24, H - 150)] + p.quad((x + 24, H - 150), (x + 22, H - 104), (x, H - 100), 8)
+                   + p.quad((x, H - 100), (x - 22, H - 104), (x - 24, H - 150), 8), "#ffd23f")
+            for s in (-1, 1):
+                p.stroke(Pen.ellipse_pts(x + s * 26, H - 134, 11, 11, 0, math.pi / 2 if s < 0 else -math.pi / 2,
+                                         math.pi * 1.5 if s < 0 else math.pi / 2, 10), "#ffd23f", 5)
+            p.rect(x - 6, H - 100, 12, 20, "#d4a017")
+            p.rect(x - 18, H - 82, 36, 10, "#d4a017")
+        return surf
+
+    def make_fort(self):
+        surf = pygame.Surface((W, H))
+        p = Pen(surf)
+        self.cb_wall(p, "#cfa06a", "#bb8a55")
+        roof = [(0, 0), (W, 0), (W, 70)]
+        for x in range(W, 0, -120):
+            roof += p.quad((x, 70), (x - 60, 112), (x - 120, 70), 8)
+        p.poly(roof, "#7d5fd1")
+        for x in range(30, W, 60):
+            p.line(x, 0, x + (10 if (x // 60) % 2 else -10), 78, "#9b80e6", 8)
+        cols = ("#e8507a", "#5a7bd6", "#ffd23f", "#5fc47a", "#ff8a1f", "#c9a2f2")
+        for side in (0, 1):
+            for r in range(6):
+                x = (W - 80 if side else -8) + (r % 2) * 8
+                y = H - 60 - r * 62
+                p.rrect(x, y, 88, 56, 20, cols[(r + side * 3) % 6])
+                p.ellipse(x + 44, y + 18, 28, 8, "#ffffff33")
+        p.rect(0, H - 18, W, 18, "#8a5a2b")
+        for i in range(10):
+            p.ellipse(60 + i * 94, H - 22, 62, 22, cols[i % 6])
+        return surf
+
+    def draw_notice_board(self, p):
+        q = min(1.0, (self.t - self.board_t) / .8)
+        n, d = 7.5625, 2.75
+        if q < 1 / d:
+            b = n * q * q
+        elif q < 2 / d:
+            q -= 1.5 / d; b = n * q * q + .75
+        elif q < 2.5 / d:
+            q -= 2.25 / d; b = n * q * q + .9375
+        else:
+            q -= 2.625 / d; b = n * q * q + .984375
+        p.save()
+        p.translate(0, -H * (1 - b))
+        for x in (230, 730):
+            p.line(x, -H, x, 22, "#5a3418", 3)
+        p.rrect(118, 16, 724, 478, 12, "#7a4a26")
+        p.rrect(134, 32, 692, 446, 6, "#c9925a")
+        for i in range(160):
+            p.circle(140 + (i * 97) % 680, 38 + (i * 53) % 434, 1.6, "#a8743c")
+        for x, y in ((150, 48), (810, 48), (150, 462), (810, 462)):
+            p.circle(x, y, 6, "#e8303a")
+        p.restore()
+
+    def cam_ready(self):
+        tx, ty = self.ROOM_POS[self.room]
+        if abs(self.cam[0] - tx) > 3 or abs(self.cam[1] - ty) > 3:
+            return False
+        return self.screen != "log" or self.t - self.board_t > .8
+
     def make_inside(self):
         """Inside the cardboard castle (the home screen), plus the thick wall you walk through."""
         surf = pygame.Surface((W + WALL, H))
@@ -940,17 +1056,36 @@ class Game:
         q = max(0.0, self.pan)
         e = 2 * q * q if q < .5 else 1 - (-2 * q + 2) ** 2 / 2
         cam = e * (W + WALL)
+        # glide the camera to the room for the open menu (reveal keeps the room it came from)
+        if self.screen != "reveal":
+            self.room = self.ROOM_OF.get(self.screen, "hq")
+        if self.screen == "log" and self.board_t < 0:
+            self.board_t = self.t
+        elif self.screen != "log":
+            self.board_t = -1.0
+        dt = min(.05, max(0.0, self.t - self.cam_t))
+        self.cam_t = self.t
+        k = 1 - math.exp(-dt * 7)
+        tx, ty = self.ROOM_POS[self.room]
+        self.cam = [c + (g - c) * k if abs(g - c) > .5 else g for c, g in zip(self.cam, (tx, ty))]
+        cx0, cy0 = self.cam
         if q > 0:
             self.field.blit(self.bg, (0, 0))
             self.draw_castle()
             desert = self.field.copy()
-            self.field.blit(self.inside_img, (-cam, 0))
-            self.field.blit(desert, (W + WALL - cam, 0))
+            self.field.blit(self.inside_img, (-cam - cx0, -cy0))
+            self.field.blit(desert, (W + WALL - cam - cx0, -cy0))
         else:
-            self.field.blit(self.inside_img, (0, 0))
+            self.field.blit(self.inside_img, (-cx0, -cy0))
+            if cx0 > 0:
+                self.field.blit(self.weapon_img, (W - cx0, -cy0))
+        if cy0 > 0:
+            self.field.blit(self.trophy_img, (-cx0, H - cy0))
+        if cy0 < 0:
+            self.field.blit(self.fort_img, (-cx0, -H - cy0))
         colors = ("#ff5a5a", "#ffd23f", "#5fd35a", "#5ab4ff", "#d38bff")
         p.save()
-        p.translate(-cam, 0)
+        p.translate(-cam - cx0, -cy0)
         p.stroke([(x, 34 + math.sin(x / 48 * math.pi) * 10) for x in range(0, W + 10, 10)], INK, 1.5)
         for i in range(20):  # twinkling fairy lights
             x = 24 + i * 48
@@ -964,9 +1099,14 @@ class Game:
         sx = cx + (CASTLE + 38 - cx) * e
         sy = cy + (H / 2 - cy) * e - (abs(math.sin(q * math.pi * 7)) * 14 * (1 - e * e) if q > 0 else 0)
         p.save()
-        p.translate(sx - (CASTLE + 38), 0)
+        p.translate(sx - (CASTLE + 38) - cx0, -cy0)
         self.draw_cat(p, sy, self.save.data["skin"], self.save.data["gun"])
         p.restore()
+        if self.board_t >= 0:
+            p.save()
+            p.translate(-cx0, -cy0)
+            self.draw_notice_board(p)
+            p.restore()
 
     def make_castle(self):
         surf = pygame.Surface((CASTLE + 24, H), pygame.SRCALPHA)
@@ -1575,6 +1715,10 @@ class Game:
             item = items[iid]
             lk = self.locked(item)
             chosen = self.save.data[key] == iid
+            if key == "gun":  # each weapon sits on its own shelf
+                p.rrect(x - 6, y + card_h + 1, card_w + 12, 8, 3, "#7a4a26")
+            else:  # each cat sits on a cushion
+                p.ellipse(x + card_w / 2, y + card_h + 1, card_w / 2 - 4, 7, "#5a7bd6" if rm.get(iid) in ("special", "secret") else "#e8507a")
             if chosen:
                 p.rrect(x - 3, y - 3, card_w + 6, card_h + 6, 16, "#ffffff")
             ra = RARITY.get((GUN_RARITY if key == "gun" else SKIN_RARITY).get(iid))
@@ -1679,6 +1823,7 @@ class Game:
             y = 84 + r * (ch + gap)
             v = st.get(b["id"], 0)
             n = tier_of(b, v)
+            p.rrect(x - 6, y + ch + 1, cw + 12, 8, 3, "#d4a017")  # trophy shelf
             p.rrect(x, y, cw, ch, 14, "#f2c77a")
             p.circle(x + 34, y + ch / 2, 24, "#00000033")
             p.circle(x + 34, y + ch / 2, 21, TIERS[n][0])
@@ -1781,7 +1926,9 @@ class Game:
                 self.update(dt, pygame.key.get_pressed())
             self.buttons = []
             self.draw_field()
-            if self.screen == "home":
+            if self.screen in ("home", "gun", "skin", "badges", "log", "reset") and not self.cam_ready():
+                pass  # menus appear once the camera reaches their room
+            elif self.screen == "home":
                 self.draw_home()
             elif self.screen == "gun":
                 self.draw_picker("Pick your weapon", GUNS, "gun", 220, 192, 4)
