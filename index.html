@@ -93,6 +93,15 @@ button,canvas,.opt,#pad{-webkit-user-select:none;user-select:none;-webkit-touch-
 #pSkin .opt::after{content:"";position:absolute;left:4px;right:4px;bottom:-9px;height:14px;border-radius:50%;background:#e8507a;box-shadow:0 3px 0 #0003;z-index:-1;pointer-events:none}
 #pSkin .sect:last-child .opt::after{background:#5a7bd6}
 #pLog #logList{max-height:300px}
+#lbForm{display:flex;gap:10px;justify-content:center}#lbForm[hidden]{display:none}
+#lbName{font:800 18px Nunito,sans-serif;padding:8px 14px;border-radius:999px;border:3px solid #ff8a1f;background:#fff4e0;color:#3a1d10;width:200px}
+#lbList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;width:min(560px,92%)}
+.lb{display:flex;align-items:center;gap:12px;background:#f2c77a;color:#3a1d10;border-radius:12px;padding:6px 14px;font:700 15px Nunito,sans-serif;position:relative}
+.lb b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#3a1d10;color:#fff4e0;flex:none}
+.lb span{flex:1;text-align:left;font-weight:800}.lb em{font-style:normal;font-size:12px;opacity:.75}.lb strong{font:400 20px "Luckiest Guy",sans-serif;min-width:80px;text-align:right}
+.lb.top0 b{background:#ffd23f;color:#3a1d10}.lb.top1 b{background:#c9ced6;color:#3a1d10}.lb.top2 b{background:#cd7f32}.lb.empty{justify-content:center}
+.lb::after{content:"";position:absolute;left:-6px;right:-6px;bottom:-5px;height:4px;border-radius:2px;background:#d4a017}
+input{-webkit-user-select:text;user-select:text;touch-action:auto}
 </style>
 </head>
 <body>
@@ -104,7 +113,7 @@ button,canvas,.opt,#pad{-webkit-user-select:none;user-select:none;-webkit-touch-
     <div class="panel" id="home">
       <h2>Cat Defence</h2>
       <p>Blobs are marching across the desert toward your cardboard box castle. Survive all 10 levels!</p>
-      <div class="menu"><button id="mPlay">Play</button><button id="mGun" class="ghost">Choose weapon</button><button id="mSkin" class="ghost">Choose cat</button><button id="mBadges" class="ghost">Badges</button></div>
+      <div class="menu"><button id="mPlay">Play</button><button id="mGun" class="ghost">Choose weapon</button><button id="mSkin" class="ghost">Choose cat</button><button id="mBadges" class="ghost">Badges</button><button id="mLeader" class="ghost">Leaderboard</button></div>
       <div class="chosen" id="chosen"></div>
       <button id="mReset" class="ghost">Reset</button>
       <button id="mLog" class="ghost">Update log</button>
@@ -147,7 +156,14 @@ button,canvas,.opt,#pad{-webkit-user-select:none;user-select:none;-webkit-touch-
     <div class="panel" id="pEnd" hidden>
       <h2 id="ot">Game over</h2>
       <p id="om"></p>
+      <div id="lbForm" hidden><input id="lbName" maxlength="12" placeholder="Your name" autocomplete="off"><button id="lbSave">Save my time</button></div>
       <div class="row"><button id="go">Play again</button><button id="mHome" class="ghost">Home</button></div>
+    </div>
+    <div class="panel" id="pLeader" hidden>
+      <h2>Leaderboard</h2>
+      <p class="logKey">Fastest times to beat all 10 levels on this device</p>
+      <ol id="lbList"></ol>
+      <button class="back ghost">Back</button>
     </div>
   </div>
 </div>
@@ -286,7 +302,7 @@ function renderBadges(){
   document.getElementById('badgeList').innerHTML=BADGES.map(b=>{const v=STATS[b.id]||0,n=tierOf(b,v),next=b.goals[n];
     return '<div class="badge"><div class="medal" style="background:'+TIERS[n][0]+'">'+TIERS[n][1]+'</div><div><b>'+b.name+' · '+TIERS[n][2]+'</b><small>'+b.what+': '+v+(next?' · '+TIERS[n+1][2]+' at '+next:' · Gold earned!')+'</small><small>Gold reward: '+(b.reward?(n===3?b.reward+' (unlocked!)':b.reward):'secret')+'</small><div class="pips">'+b.goals.map((g,i)=>'<i style="background:'+(i<n?TIERS[i+1][0]:'')+'" title="'+TIERS[i+1][2]+': '+g+'"></i>').join('')+'</div></div></div>'}).join('');
 }
-const panels=['home','pGun','pSkin','pBadges','pReset','pEnd','pPause','pReveal','pLog'].map(i=>document.getElementById(i));
+const panels=['home','pGun','pSkin','pBadges','pReset','pEnd','pPause','pReveal','pLog','pLeader'].map(i=>document.getElementById(i));
 function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
   const paused=S&&S.mode==='pause'&&(id==='pPause'||id==='pBadges');
   if(id!=='pEnd'&&!paused){VIEW='inside';PAN=-1;S=null}
@@ -299,6 +315,7 @@ function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
   if(id==='pGun')renderOpts('gunOpts',GUNS,'gun');
   if(id==='pBadges')renderBadges();
   if(id==='pLog')renderLog();
+  if(id==='pLeader')renderLeader();
   if(id==='pSkin')renderOpts('skinOpts',SKINS,'skin');
   const f=document.getElementById(id).querySelector('[aria-pressed=true],button');f?.focus();
 }
@@ -388,7 +405,8 @@ const UPDATES=[
   ["p","Axes now look like orange splitting axes."],
   ["m","A secret weapon has appeared... the same code might work twice."],
   ["p","The secret weapon now has a longer cooldown."],
-  ["p","AWPaw damage set to 35 instead of 40, and it fires 1.5 bullets per second. Minigun is now Rare and the Spear is now Epic."]];
+  ["p","AWPaw damage set to 35 instead of 40, and it fires 1.5 bullets per second. Minigun is now Rare and the Spear is now Epic."],
+  ["m","New Leaderboard in the trophy room: beat all 10 levels as fast as you can and save your time. A timer now shows while you play."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -461,7 +479,22 @@ function end(win){
   S.mode=win?'win':'lose';
   ot.textContent=win?'You win!':'Game over';
   om.textContent=win?'All '+WAVES+' levels cleared and King blob is beaten. The cardboard castle is safe.':(S.why==='king'?'King blob smashed straight into your cardboard castle':'Your cardboard castle fell apart')+' on level '+S.wave+' of '+WAVES+'. Try again!';
+  // leaderboard (Oli): a win records how long the whole run took, paused time not counted
+  const lf=document.getElementById('lbForm');lf.hidden=!win;
+  if(win){om.textContent+=' Your time: '+fmtTime(S.time||0)+'.';LB_PENDING={t:S.time||0,gun:S.gun,skin:SEL.skin};document.getElementById('lbName').value=store.get('catdef-name','')}
   show('pEnd');
+  if(win)document.getElementById('lbName').focus();
+}
+const fmtTime=s=>Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0');
+let LB=[],LB_PENDING=null;try{LB=JSON.parse(store.get('catdef-leaderboard','[]'))}catch(e){}
+function saveTime(){
+  if(!LB_PENDING)return;const n=(document.getElementById('lbName').value.trim()||'Mystery cat').slice(0,12);
+  store.set('catdef-name',n);LB.push({n,...LB_PENDING,d:new Date().toISOString().slice(0,10)});LB_PENDING=null;
+  LB.sort((a,b)=>a.t-b.t);LB=LB.slice(0,10);store.set('catdef-leaderboard',JSON.stringify(LB));show('pLeader');
+}
+function renderLeader(){
+  const el=document.getElementById('lbList'),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  el.innerHTML=LB.length?LB.map((e,i)=>'<li class="lb'+(i<3?' top'+i:'')+'"><b>'+(i+1)+'</b><span>'+esc(e.n)+'</span><em>'+(GUNS[e.gun]?.name||'')+'</em><strong>'+fmtTime(e.t)+'</strong></li>').join(''):'<li class="lb empty">No times yet. Beat all 10 levels to get on the board!</li>';
 }
 
 function shoot(){
@@ -476,6 +509,7 @@ function shoot(){
 }
 
 addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'){if(e.key==='Enter')saveTime();return}
   if(['ArrowUp','ArrowDown',' ','Spacebar'].includes(e.key))e.preventDefault();
   keys[e.key]=1;
   if((e.key===' '||e.key==='Spacebar')&&!e.repeat)shoot();
@@ -495,6 +529,8 @@ document.getElementById('mPlay').addEventListener('click',start);
 document.getElementById('mGun').addEventListener('click',()=>show('pGun'));
 document.getElementById('mSkin').addEventListener('click',()=>show('pSkin'));
 document.getElementById('mBadges').addEventListener('click',()=>show('pBadges'));
+document.getElementById('mLeader').addEventListener('click',()=>show('pLeader'));
+document.getElementById('lbSave').addEventListener('click',saveTime);
 document.getElementById('mLog').addEventListener('click',()=>show('pLog'));
 document.getElementById('mReset').addEventListener('click',()=>show('pReset'));
 document.getElementById('rNo').addEventListener('click',()=>show('home'));
@@ -556,6 +592,7 @@ function tntStep(dt){
 }
 function update(dt){
   if(S.mode!=='play')return;
+  S.time=(S.time||0)+dt;
   const c=S.cat;
   S.stun=Math.max(0,S.stun-dt);
   if(!S.stun){
@@ -625,7 +662,7 @@ function update(dt){
   for(const c of S.shells||[]){c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy+=900*dt;c.rot+=c.spin*dt;c.life-=dt}
   if(S.shells)S.shells=S.shells.filter(c=>c.life>0);
   const left=S.blobs.filter(b=>!b.dead).length;
-  hud.textContent='Level '+S.wave+' of '+WAVES+' · Blobs left: '+left+(S.up?' · Minigun!':'')+' · Castle '+Math.round((S.castle??CASTLE_HP)/CASTLE_HP*100)+'%';
+  hud.textContent='Time '+fmtTime(S.time||0)+' · Level '+S.wave+' of '+WAVES+' · Blobs left: '+left+(S.up?' · Minigun!':'')+' · Castle '+Math.round((S.castle??CASTLE_HP)/CASTLE_HP*100)+'%';
   if(!left){
     if(S.wave>=WAVES)end(true);
     else{S.wave++;stat('best',S.wave,1);S.blobs=wave(S.wave);S.banner=S.wave===10&&!(STATS.kings>0)?4.5:2.5;S.fires=[];S.arrows=[];S.tnts=[]}
@@ -719,7 +756,7 @@ function inside(){
   g.fillStyle='#3a1d10';g.font='400 22px "Luckiest Guy",sans-serif';g.fillStyle='#8a5a2b';g.beginPath();g.roundRect(830,166,108,34,6);g.fill();g.fillStyle='#ffd23f';g.fillText('CAT HQ',846,192);
 }
 // ---- rooms inside the castle (Oli): weapons to the left, trophy shelf below, cushion fort above, notice board for the log ----
-let ROOM='hq',BOARD=-1;const CAM={x:0,y:0,t:0},ROOM_POS={hq:[0,0],weapons:[-W,0],badges:[0,H],cats:[0,-H]},ROOM_OF={pGun:'weapons',pBadges:'badges',pSkin:'cats'};
+let ROOM='hq',BOARD=-1;const CAM={x:0,y:0,t:0},ROOM_POS={hq:[0,0],weapons:[-W,0],badges:[0,H],cats:[0,-H]},ROOM_OF={pGun:'weapons',pBadges:'badges',pSkin:'cats',pLeader:'badges'};
 function cbWall(a,b){const w=g.createLinearGradient(0,0,0,H);w.addColorStop(0,a);w.addColorStop(1,b);g.fillStyle=w;g.fillRect(0,0,W,H);
   g.strokeStyle='#a8743c44';g.lineWidth=2;for(let x=8;x<W;x+=14){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}}
 function weaponRoom(){

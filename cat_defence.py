@@ -33,7 +33,7 @@ CASTLE = 48              # width of the cardboard castle on the left
 WALL = 70                # thickness of the castle wall on the walk out
 PAN_TIME = 1.8           # seconds for the walk from home to the desert
 INSIDE_CAT = (170, H - 128)  # where the cat sits on its cushion at home
-INSIDE_SCREENS = ("home", "gun", "skin", "badges", "reset", "pan", "reveal", "log")
+INSIDE_SCREENS = ("home", "gun", "skin", "badges", "reset", "pan", "reveal", "log", "leader")
 REVEAL_GROW = 2.2         # seconds the silhouette grows before the new cat or weapon is revealed
 WAVES = 10
 TNT_DMG, TNT_RADIUS = 20, 140
@@ -141,7 +141,12 @@ UPDATES = [
     ("m", "A secret weapon has appeared... the same code might work twice."),
     ("p", "The secret weapon now has a longer cooldown."),
     ("p", "AWPaw damage set to 35 instead of 40, and it fires 1.5 bullets per second. Minigun is now Rare and the Spear is now Epic."),
+    ("m", "New Leaderboard in the trophy room: beat all 10 levels as fast as you can and save your time. A timer now shows while you play."),
 ]
+
+
+def fmt_time(s):
+    return f"{int(s // 60)}:{s % 60:04.1f}"
 
 
 def versions():
@@ -443,6 +448,7 @@ class Game:
         self.castle_img = self.make_castle()
         self.inside_img = self.make_inside()
         self.weapon_img, self.trophy_img, self.fort_img = self.make_weapon_room(), self.make_trophy_room(), self.make_fort()
+        self.lb_pending, self.lb_name = None, ""
         self.room, self.cam, self.cam_t, self.board_t = "hq", [0.0, 0.0], 0.0, -1.0
         self.pan = -1.0
         self.log_scroll, self.log_max = 0, 0
@@ -611,6 +617,7 @@ class Game:
         return 4.5 if self.S["wave"] == 10 and not self.save.stats.get("kings") else 2.5
 
     def start(self):
+        self.lb_pending = None
         # home is inside the castle: Play first walks the cat out through the wall to the desert
         if self.screen == "home":
             self.screen, self.pan = "pan", 0.0
@@ -629,6 +636,10 @@ class Game:
         if win:
             self.end_title = "You win!"
             self.end_text = "All 10 levels cleared and King blob is beaten. The cardboard castle is safe."
+            # leaderboard (Oli): a win records how long the whole run took, paused time not counted
+            self.lb_pending = dict(t=S.get("time", 0), gun=S["gun"], skin=self.save.data["skin"])
+            self.lb_name = self.save.data.get("name", "")
+            self.end_text += f" Your time: {fmt_time(self.lb_pending['t'])}."
         else:
             self.end_title = "Game over"
             why = ("King blob smashed straight into your cardboard castle" if S["why"] == "king"
@@ -697,6 +708,7 @@ class Game:
         S = self.S
         if S["mode"] != "play":
             return
+        S["time"] = S.get("time", 0) + dt
         S["stun"] = max(0, S["stun"] - dt)
         if not S["stun"]:
             if keys[pygame.K_UP]:
@@ -870,7 +882,7 @@ class Game:
 
     # ---- rooms inside the castle (Oli): weapons to the left, trophy shelf below, cushion fort above, notice board for the log ----
     ROOM_POS = {"hq": (0, 0), "weapons": (-W, 0), "badges": (0, H), "cats": (0, -H)}
-    ROOM_OF = {"gun": "weapons", "badges": "badges", "skin": "cats"}
+    ROOM_OF = {"gun": "weapons", "badges": "badges", "skin": "cats", "leader": "badges"}
 
     @staticmethod
     def cb_wall(p, a, b):
@@ -1644,15 +1656,16 @@ class Game:
         p.text("Blobs are marching across the desert toward your cardboard box castle.", W / 2, 150, 17, CREAM, "center")
         p.text("Survive all 10 levels!", W / 2, 174, 17, CREAM, "center")
         bx = W / 2 - 130
-        self.button("Play", bx, 200, 260, 52, self.start, True)
-        self.button("Choose weapon", bx, 264, 260, 52, lambda: self.go("gun"))
-        self.button("Choose cat", bx, 328, 260, 52, lambda: self.go("skin"))
-        self.button("Badges", bx, 392, 260, 52, lambda: self.go("badges"))
+        self.button("Play", bx, 196, 260, 48, self.start, True)
+        self.button("Choose weapon", bx, 252, 260, 48, lambda: self.go("gun"))
+        self.button("Choose cat", bx, 308, 260, 48, lambda: self.go("skin"))
+        self.button("Badges", bx, 364, 260, 48, lambda: self.go("badges"))
+        self.button("Leaderboard", bx, 420, 260, 48, lambda: self.go("leader"))
         self.button("Reset", W - 126, 12, 110, 40, lambda: self.go("reset"))
         self.button("Update log", 16, 12, 150, 40, lambda: self.go("log"))
         d = self.save.data
-        p.text(f"Weapon: {GUNS[d['gun']]['name']}  -  Cat: {SKINS[d['skin']]['name']}", W / 2, 478, 15, CREAM, "center")
-        p.text("Up/Down to move, Space to shoot (hold to keep firing)", W / 2, 502, 14, "#fff4e0aa", "center")
+        p.text(f"Weapon: {GUNS[d['gun']]['name']}  -  Cat: {SKINS[d['skin']]['name']}", W / 2, 492, 15, CREAM, "center")
+        p.text("Up/Down to move, Space to shoot (hold to keep firing)", W / 2, 514, 14, "#fff4e0aa", "center")
 
     def pause(self):
         if self.screen == "play" and self.S:
@@ -1703,6 +1716,7 @@ class Game:
 
     def go(self, screen):
         self.screen = screen
+        self.lb_pending = None  # leaving the win screen without saving skips the leaderboard
         if screen == "log":
             self.log_scroll = 0
         if screen in INSIDE_SCREENS:
@@ -1868,7 +1882,8 @@ class Game:
 
     def reset_progress(self):
         # back to only the 6 free cats, the 3 starter guns and no badges
-        self.save.data = {"stats": {}, "mini": False, "gun": "blaster", "skin": "ginger"}
+        self.save.data = {"stats": {}, "mini": False, "gun": "blaster", "skin": "ginger",
+                          "leaderboard": self.save.data.get("leaderboard", [])}  # Reset keeps the leaderboard
         self.save.write()
         self.screen = "home"
 
@@ -1884,8 +1899,48 @@ class Game:
         p = self.p
         self.title(self.end_title, 210)
         p.text(self.end_text, W / 2, 260, 18, CREAM, "center")
-        self.button("Play again", W / 2 - 170, 300, 160, 52, self.start, True)
-        self.button("Home", W / 2 + 10, 300, 160, 52, lambda: self.go("home"))
+        y = 300
+        if self.lb_pending:  # type your name, Enter or the button saves your time
+            p.rrect(W / 2 - 200, y, 220, 46, 23, ORANGE)
+            p.rrect(W / 2 - 197, y + 3, 214, 40, 20, "#fff4e0")
+            caret = "|" if int(self.t * 2) % 2 else ""
+            p.text((self.lb_name or "Type your name") + caret, W / 2 - 182, y + 30, 18, INK if self.lb_name else "#3a1d1077")
+            self.button("Save my time", W / 2 + 30, y, 170, 46, self.save_time, True)
+            y += 64
+        self.button("Play again", W / 2 - 170, y, 160, 52, self.start, not self.lb_pending)
+        self.button("Home", W / 2 + 10, y, 160, 52, lambda: self.go("home"))
+
+    def save_time(self):
+        if not self.lb_pending:
+            return
+        name = (self.lb_name.strip() or "Mystery cat")[:12]
+        self.save.data["name"] = name
+        lb = self.save.data.setdefault("leaderboard", [])
+        lb.append(dict(n=name, **self.lb_pending))
+        lb.sort(key=lambda e: e["t"])
+        del lb[10:]
+        self.save.write()
+        self.lb_pending = None
+        self.go("leader")
+
+    def draw_leader(self):
+        self.dim()
+        p = self.p
+        self.title("Leaderboard", 110)
+        p.text("Fastest times to beat all 10 levels on this computer", W / 2, 140, 14, CREAM, "center")
+        lb = self.save.data.get("leaderboard", [])
+        if not lb:
+            p.text("No times yet. Beat all 10 levels to get on the board!", W / 2, 200, 17, CREAM, "center")
+        for i, e in enumerate(lb):
+            y = 154 + i * 30
+            p.rrect(W / 2 - 280, y, 560, 26, 9, "#f2c77a")
+            p.rect(W / 2 - 286, y + 26, 572, 3, "#d4a017")
+            p.circle(W / 2 - 262, y + 13, 11, ("#ffd23f", "#c9ced6", "#cd7f32")[i] if i < 3 else INK)
+            p.text(str(i + 1), W / 2 - 262, y + 18, 13, INK if i < 3 else CREAM, "center")
+            p.text(e["n"], W / 2 - 240, y + 19, 15, INK)
+            p.text(GUNS.get(e.get("gun"), {}).get("name", ""), W / 2 + 120, y + 18, 12, "#3a1d10aa", "right")
+            p.text(fmt_time(e["t"]), W / 2 + 268, y + 20, 18, INK, "right", True)
+        self.button("Back", W / 2 - 70, 470, 140, 44, lambda: self.go("home"))
 
     def draw_hud(self):
         self.win.fill(parse(INK)[:3])
@@ -1894,7 +1949,7 @@ class Game:
         S = self.S
         if S and self.screen in ("play", "end"):
             left = sum(1 for b in S["blobs"] if not b["dead"])
-            info = f"Level {S['wave']} of {WAVES}  -  Blobs left: {left}" + ("  -  Minigun!" if S["up"] else "") + \
+            info = f"Time {fmt_time(S.get('time', 0))}  -  Level {S['wave']} of {WAVES}  -  Blobs left: {left}" + ("  -  Minigun!" if S["up"] else "") + \
                    f"  -  Castle {round(S['castle'] / CASTLE_HP * 100)}%"
             hp.text(info, W - 16, 32, 16, CREAM, "right")
 
@@ -1914,6 +1969,16 @@ class Game:
             for e in events:
                 if e.type == pygame.QUIT:
                     running = False
+                elif e.type == pygame.KEYDOWN and self.screen == "end" and self.lb_pending:
+                    # typing a name for the leaderboard
+                    if e.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                        self.save_time()
+                    elif e.key == pygame.K_BACKSPACE:
+                        self.lb_name = self.lb_name[:-1]
+                    elif e.key == pygame.K_ESCAPE:
+                        self.go("home")
+                    elif e.unicode and e.unicode.isprintable() and len(self.lb_name) < 12:
+                        self.lb_name += e.unicode
                 elif e.type == pygame.KEYDOWN:
                     if e.key in (pygame.K_p, pygame.K_ESCAPE) and self.screen in ("play", "pause"):
                         self.pause() if self.screen == "play" else self.resume()
@@ -1956,7 +2021,7 @@ class Game:
                 self.update(dt, pygame.key.get_pressed())
             self.buttons = []
             self.draw_field()
-            if self.screen in ("home", "gun", "skin", "badges", "log", "reset") and not self.cam_ready():
+            if self.screen in ("home", "gun", "skin", "badges", "log", "reset", "leader") and not self.cam_ready():
                 pass  # menus appear once the camera reaches their room
             elif self.screen == "home":
                 self.draw_home()
@@ -1976,6 +2041,8 @@ class Game:
                 self.draw_reveal()
             elif self.screen == "log":
                 self.draw_log()
+            elif self.screen == "leader":
+                self.draw_leader()
             self.draw_hud()
             self.win.blit(self.field, (0, HUD_H))
             pygame.display.flip()
