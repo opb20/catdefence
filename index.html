@@ -65,6 +65,20 @@ kbd{display:inline-block;min-width:30px;padding:2px 8px;border-radius:6px;backgr
 #pad{display:none;gap:10px;padding:0 16px 20px;width:100%;max-width:1000px}
 #pad button{flex:1;min-height:60px;font-size:20px}
 @media (hover:none){#pad{display:flex}}
+#rotate{display:none;margin:0 16px 10px;padding:8px 14px;border-radius:12px;background:#ff8a1f33;font-weight:800;text-align:center}
+@media (hover:none) and (orientation:portrait){#rotate{display:block}}
+/* phone on its side (Oli): game fills the screen height, Up/Down on the left, Fire on the right */
+@media (orientation:landscape) and (max-height:520px){
+  body{height:100dvh;min-height:0;overflow:hidden;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
+  header{position:fixed;top:4px;left:50%;transform:translateX(-50%);width:auto;max-width:none;padding:0;z-index:5;pointer-events:none}
+  header h1,.keys,#rotate{display:none}
+  #hud{font-size:12px;background:#3a1d10cc;border-radius:999px;padding:1px 12px;white-space:nowrap}
+  .wrap{width:min(calc(100vw - 190px),calc(100dvh * 16 / 9));max-width:none;padding:0}
+  #pauseBtn{right:8px}
+  #pad{display:flex;position:fixed;inset:0;pointer-events:none;padding:0}
+  #pad button{position:fixed;pointer-events:auto;width:82px;min-height:0;height:min(38dvh,140px);padding:0;font-size:17px;border-radius:24px;touch-action:none;flex:none}
+  #bu{left:6px;top:8dvh}#bd{left:6px;bottom:8dvh}#bf{right:6px;top:50%;transform:translateY(-50%);height:min(60dvh,220px)!important}
+}
 </style>
 </head>
 <body>
@@ -123,6 +137,7 @@ kbd{display:inline-block;min-width:30px;padding:2px 8px;border-radius:6px;backgr
     </div>
   </div>
 </div>
+<div id="rotate">📱 Turn your phone sideways for the best view!</div>
 <div id="pad"><button id="bu">▲ Up</button><button id="bf">🔥 Fire</button><button id="bd">▼ Down</button></div>
 <div class="keys"><span><kbd>↑</kbd> move up</span><span><kbd>↓</kbd> move down</span><span><kbd>Space</kbd> shoot (hold to keep firing)</span><span>Axe blob 40 health · Sword blob 60 · Archer blob 30, but its arrows stun you for 1 second · Shield blob 60, blocks 30% of fire · Armour blob 100 · King blob 200, summons backup · Castle 50 health: axe, armour and backup blobs do 10 when they reach it, sword and shield blobs 15, archers 0, King blob is instant game over · TNT blob runs up or down the map: hit it and it blows up, doing 20 damage to every blob nearby</span></div>
 
@@ -131,7 +146,7 @@ kbd{display:inline-block;min-width:30px;padding:2px 8px;border-radius:6px;backgr
 const cv=document.getElementById('c');let g=cv.getContext('2d');
 // keep menus the same size as the game on every screen: scale the 968px-wide menu layer to the canvas
 {const ov=document.getElementById('over'),pb=document.getElementById('pauseBtn');
- const fit=()=>{const s=cv.getBoundingClientRect().width/968||1;ov.style.transform='scale('+s+')';pb.style.transform='scale('+s+')'};
+ const fit=()=>{const s=cv.getBoundingClientRect().width/968||1;ov.style.left=cv.offsetLeft+'px';ov.style.top=cv.offsetTop+'px';ov.style.transform='scale('+s+')';pb.style.transform='scale('+s+')'};
  new ResizeObserver(fit).observe(cv);addEventListener('resize',fit);fit()}
 const W=960,H=540,TOP=40,BOT=H-20;
 const hud=document.getElementById('hud'),over=document.getElementById('over'),ot=document.getElementById('ot'),om=document.getElementById('om'),go=document.getElementById('go');
@@ -337,7 +352,8 @@ const UPDATES=[
   ["m","Update log added to the home screen."],
   ["p","Version numbers now have 3 parts, like 2.8.9, so lots of small updates never jump to the next big number."],
   ["p","Pick your cat now has 2 sections: Normal Cats and Special Cats."],
-  ["p","Menus and cat pictures are now the same size on a phone as on a laptop."]];
+  ["p","Menus and cat pictures are now the same size on a phone as on a laptop."],
+  ["p","Cat Defence now fits a phone held sideways, with Up and Down on the left and Fire on the right."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
