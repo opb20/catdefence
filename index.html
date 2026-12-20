@@ -305,7 +305,8 @@ function renderBadges(){
 const panels=['home','pGun','pSkin','pBadges','pReset','pEnd','pPause','pReveal','pLog','pLeader'].map(i=>document.getElementById(i));
 function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
   const paused=S&&S.mode==='pause'&&(id==='pPause'||id==='pBadges');
-  if(id!=='pEnd'&&!paused){VIEW='inside';PAN=-1;S=null}
+  // going back into the castle (e.g. Retreat to castle) throws the run away, so the leaderboard timer starts again from 0
+  if(id!=='pEnd'&&!paused){VIEW='inside';PAN=-1;S=null;hud.textContent='Level 1 of '+WAVES+' · Time 0:00.0'}
   if(VIEW==='inside'&&id!=='pReveal'){const r=ROOM_OF[id]||'hq',el=document.getElementById(id);
     // the menu appears once the camera reaches its room (or the notice board lands)
     if(r!==ROOM||id==='pLog'){el.classList.remove('arrive','late');void el.offsetWidth;el.classList.add('arrive');if(id==='pLog')el.classList.add('late')}
@@ -406,7 +407,8 @@ const UPDATES=[
   ["m","A secret weapon has appeared... the same code might work twice."],
   ["p","The secret weapon now has a longer cooldown."],
   ["p","AWPaw damage set to 35 instead of 40, and it fires 1.5 bullets per second. Minigun is now Rare and the Spear is now Epic."],
-  ["m","New Leaderboard in the trophy room: beat all 10 levels as fast as you can and save your time. A timer now shows while you play."]];
+  ["m","New Leaderboard in the trophy room: beat all 10 levels as fast as you can and save your time. A timer now shows while you play."],
+  ["p","Retreating to the castle resets the leaderboard timer."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
