@@ -126,8 +126,9 @@ UPDATES = [
     ("p", "Menus and cat pictures are now the same size on a phone as on a laptop."),
     ("p", "Cat Defence now fits a phone held sideways, with Up and Down on the left and Fire on the right."),
     ("p", "Buttons can no longer be highlighted on a phone."),
-    ("m", "New secret special cat: Nugget the chicken. Type the secret code on the home screen to unlock it."),
-    ("p", "New red Secret rarity. Nugget is Secret and shows only a question mark until you find the code."),
+    ("m", "A secret cat has appeared... can you find the code to unlock it?"),
+    ("p", "New red Secret rarity. Secret cats stay hidden behind a question mark."),
+    ("p", "Update log no longer gives away secrets."),
 ]
 
 
