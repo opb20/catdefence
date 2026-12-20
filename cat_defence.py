@@ -33,7 +33,7 @@ CASTLE = 48              # width of the cardboard castle on the left
 WALL = 70                # thickness of the castle wall on the walk out
 PAN_TIME = 1.8           # seconds for the walk from home to the desert
 INSIDE_CAT = (170, H - 128)  # where the cat sits on its cushion at home
-INSIDE_SCREENS = ("home", "gun", "skin", "badges", "reset", "pan", "reveal")
+INSIDE_SCREENS = ("home", "gun", "skin", "badges", "reset", "pan", "reveal", "log")
 REVEAL_GROW = 2.2         # seconds the silhouette grows before the new cat or weapon is revealed
 WAVES = 10
 TNT_DMG, TNT_RADIUS = 20, 140
@@ -64,6 +64,73 @@ GUNS = {
                      info="3 flaming arrows, 10 damage each, long cooldown", unlock="allgold", lock_msg="Get gold on every badge"),
 }
 MINIGUN = GUNS["minigun"]
+
+# update log (Oli): every update, oldest first. Size by lines of code changed:
+# "M" = 500+ lines (next whole number, e.g. 2.0), "m" = 100-499 lines (+0.1), "p" = 1-99 lines (+0.01).
+# Add each new update to the end of this list (and to UPDATES in index.html).
+UPDATES = [
+    ("O", "The original game: the cat moves up and down and shoots fire at 5 axe blobs. Kill them all to win."),
+    ("m", "Moved the fight to the desert and added waves of blobs."),
+    ("m", "Blobs got health bars (axe blob 20, fire does 10) and sword and archer blobs joined in."),
+    ("p", "Blobs got tougher and a bit faster: axe blob 40, sword blob 60, archer blob 30."),
+    ("m", "5 more levels (10 in total): shield blobs, armour blobs and King blob, who summons backup."),
+    ("p", "TNT blobs now run across the map. Hit one and it explodes for 20 damage."),
+    ("p", "The cat now defends its cardboard box castle."),
+    ("M", "Home screen with Play, guns and cats. New guns: Scatter Gun and Big Gun, plus the Minigun for beating King blob. Hold space to keep firing."),
+    ("p", "The Minigun stays in the gun picker after you beat King blob."),
+    ("p", "New cat: Oreo."),
+    ("p", "Cats renamed: Muffin, Shadow, Stormzy, Daisy and Cheesecake. Cat picker renamed to Pick your cat."),
+    ("p", "Home screen buttons renamed to Choose gun and Choose cat."),
+    ("m", "The castle now has 50 health, shown as a %. Each blob does different damage, and the castle gets scratched up."),
+    ("p", "Level 10 now tells you about the gun you win from King blob."),
+    ("p", "Level 10 stops mentioning the Minigun once you have it."),
+    ("p", "Minigun damage set to 1 with less knockback."),
+    ("p", "Minigun damage set to 2 instead of 1."),
+    ("m", "Badges! Bronze, Silver and Gold for Blob Buster, Kaboom, They Really Hate You and more."),
+    ("m", "Every gold badge now unlocks a gun or a cat, including the Dynamite Pistol."),
+    ("p", "The Minigun now comes from Blob Buster gold, and Grape from your first King blob win."),
+    ("p", "Reset button added to the home screen."),
+    ("p", "Loyal Guard badge set to 1, 3 and 5 games."),
+    ("p", "Castle Champion badge removed."),
+    ("p", "Goldie now unlocks from gold on every badge."),
+    ("p", "Loyal Guard badge set to 1, 4 and 8 games."),
+    ("p", "King Slayer badge set to 1, 3 and 5 wins."),
+    ("p", "New badge: Sharpshooter. Its gold unlocks the AWPaw sniper (50 damage)."),
+    ("p", "Secret code added."),
+    ("m", "The home screen is now inside the cardboard castle, and Play walks your cat out to the desert."),
+    ("p", "Pause button on every level, with Resume game and Retreat to castle."),
+    ("p", "AWPaw damage set to 40 instead of 50. Big Gun, Dynamite Pistol and AWPaw now say long cooldown."),
+    ("p", "The Minigun now fires small bullets and pops out bullet shells."),
+    ("p", "Badges button added to the pause menu."),
+    ("p", "New badge: Protection Bypasser, with the Knight cat as its gold reward."),
+    ("p", "Knight cat replaced by the Spear, a thrown weapon. Guns are now called weapons."),
+    ("p", "New legendary weapon: the Wildfire Bow, for gold on every badge."),
+    ("p", "Wildfire Bow arrows set to 10 damage instead of 15, with a longer cooldown."),
+    ("p", "Wildfire Bow now has the same cooldown as the Big Gun."),
+    ("p", "Weapons now have rarities: Common, Rare, Epic and Legendary."),
+    ("p", "Cats now have rarities too, plus a new one: Special."),
+    ("p", "Weapons and cats are now sorted by rarity."),
+    ("p", "New special cat: Moshi & Maali, two brothers who share one gun."),
+    ("p", "Resume game renamed to Resume defending."),
+    ("p", "Spear damage to armour blobs set to 35 instead of 45, and no extra damage to shield blobs."),
+    ("p", "New special cat: Vesper & Saffy."),
+    ("p", "Weapon cards now show damage and bullets-per-second bars."),
+    ("p", "Special ability renamed to Description on weapon cards."),
+    ("p", "New unlocks now have a reveal cutscene: press Unlock to see what you got."),
+    ("p", "Spear now bypasses shield blob shields."),
+    ("p", "Flame Gun description: Original, Simple, Effective."),
+    ("m", "Update log added to the home screen."),
+]
+
+
+def versions():
+    out, v = [], 0
+    for sz, txt in UPDATES:
+        v = 100 if sz == "O" else (v // 100 + 1) * 100 if sz == "M" else v + (10 if sz == "m" else 1)
+        name = f"{v // 100}.0" if v % 100 == 0 else f"{v // 100}." + f"{v % 100:02d}".rstrip("0")
+        out.append((name, sz, txt))
+    return out
+
 
 # weapon stats for the picker: damage per bullet, bullets per second and each weapon's special ability
 ABILITY = {"blaster": "Original, Simple, Effective.", "scatter": "Fires 3 bullets in a spread",
@@ -346,6 +413,7 @@ class Game:
         self.castle_img = self.make_castle()
         self.inside_img = self.make_inside()
         self.pan = -1.0
+        self.log_scroll, self.log_max = 0, 0
 
     # ------------------------------------------------ unlocks and badges
     def locked(self, item):
@@ -1367,6 +1435,7 @@ class Game:
         self.button("Choose cat", bx, 328, 260, 52, lambda: self.go("skin"))
         self.button("Badges", bx, 392, 260, 52, lambda: self.go("badges"))
         self.button("Reset", W - 126, 12, 110, 40, lambda: self.go("reset"))
+        self.button("Update log", 16, 12, 150, 40, lambda: self.go("log"))
         d = self.save.data
         p.text(f"Weapon: {GUNS[d['gun']]['name']}  -  Cat: {SKINS[d['skin']]['name']}", W / 2, 478, 15, CREAM, "center")
         p.text("Up/Down to move, Space to shoot (hold to keep firing)", W / 2, 502, 14, "#fff4e0aa", "center")
@@ -1379,6 +1448,38 @@ class Game:
         if self.screen == "pause":
             self.screen = "play"
 
+    def draw_log(self):
+        """Update log: newest at the top. Scroll with the mouse wheel or Up/Down."""
+        self.dim()
+        p = self.p
+        self.title("Update log", 60)
+        p.text("Big update = 500+ lines (next whole number)  -  Update = 100-499 lines (+0.1)  -  Small update = 1-99 lines (+0.01)",
+               W / 2, 84, 12, CREAM, "center")
+        top, bottom = 96, H - 62
+        clip = self.field.get_clip()
+        self.field.set_clip(pygame.Rect(0, top, W, bottom - top))
+        y = top + 4 - self.log_scroll
+        for name, sz, txt in reversed(versions()):
+            big, mid = sz in ("O", "M"), sz == "m"
+            fs = 16 if big else 14 if mid else 13
+            lines = self.wrap(txt, fs, 600 - 120)
+            h = max(56 if big else 40 if mid else 32, 14 + len(lines) * (fs + 4))
+            if y + h > top - 10 and y < bottom + 10:
+                if big:
+                    p.rrect(W / 2 - 304, y - 3, 608, h + 6, 14, "#ffffff")
+                p.rrect(W / 2 - 300, y, 600, h, 12, "#ffd23f" if big else "#ffe0a8" if mid else "#f2c77a")
+                bw = 96 if big else 76 if mid else 62
+                p.rrect(W / 2 - 290, y + h / 2 - (16 if big else 12), bw, 32 if big else 24, 12,
+                        "#e8453c" if big else ORANGE if mid else INK)
+                p.text(name, W / 2 - 290 + bw / 2, y + h / 2 + (9 if big else 6), 24 if big else 16 if mid else 13,
+                       CREAM if not mid else INK, "center", big)
+                for j, ln in enumerate(lines):
+                    p.text(ln, W / 2 - 290 + bw + 14, y + h / 2 - (len(lines) - 1) * (fs + 4) / 2 + 5 + j * (fs + 4), fs, INK)
+            y += h + 8
+        self.field.set_clip(clip)
+        self.log_max = max(0, y + self.log_scroll - bottom)
+        self.button("Back", W / 2 - 70, H - 54, 140, 44, lambda: self.go("home"))
+
     def draw_pause(self):
         self.dim()
         self.title("Paused", 230)
@@ -1388,6 +1489,8 @@ class Game:
 
     def go(self, screen):
         self.screen = screen
+        if screen == "log":
+            self.log_scroll = 0
         if screen in INSIDE_SCREENS:
             self.S = None
 
@@ -1587,10 +1690,14 @@ class Game:
                                 self.save.stats[b["id"]] = max(self.save.stats.get(b["id"], 0), b["goals"][2])
                             self.save.write()
                             self.screen = "badges"
+                    elif e.key in (pygame.K_UP, pygame.K_DOWN) and self.screen == "log":
+                        self.log_scroll = max(0, min(self.log_max, self.log_scroll + (60 if e.key == pygame.K_DOWN else -60)))
                     elif e.key == pygame.K_ESCAPE and self.screen == "pbadges":
                         self.screen = "pause"
                     elif e.key == pygame.K_ESCAPE and self.screen != "home":
                         self.screen = "home"
+                elif e.type == pygame.MOUSEWHEEL and self.screen == "log":
+                    self.log_scroll = max(0, min(self.log_max, self.log_scroll - e.y * 40))
                 elif e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
                     pos = (e.pos[0], e.pos[1] - HUD_H)
                     for rect, action in self.buttons:
@@ -1622,6 +1729,8 @@ class Game:
                 self.draw_pause()
             elif self.screen == "reveal":
                 self.draw_reveal()
+            elif self.screen == "log":
+                self.draw_log()
             self.draw_hud()
             self.win.blit(self.field, (0, HUD_H))
             pygame.display.flip()
