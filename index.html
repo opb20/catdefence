@@ -176,8 +176,8 @@ const MINIGUN={name:'Minigun',dmg:2,kb:1.5,cool:.05,speed:760,size:.45,shots:1,i
 GUNS.minigun=MINIGUN;
 // gold badge reward for Kaboom: shoots dynamite that explodes like a TNT blob
 GUNS.dynamite={name:'Dynamite Pistol',dmg:0,cool:.55,speed:520,size:1,shots:1,dyn:1,info:'Explodes like a TNT blob, long cooldown',locked:()=>(STATS.tnt||0)<100,lockMsg:'Get gold on Kaboom to unlock'};
-// gold badge reward for Sharpshooter: sniper, 40 damage, small bullet hitbox
-GUNS.awpaw={name:'AWPaw',dmg:40,cool:.55,speed:1100,size:.5,shots:1,snipe:1,hitR:3,info:'Sniper: 40 damage, tiny bullet, long cooldown',locked:()=>(STATS.archers||0)<50,lockMsg:'Get gold on Sharpshooter to unlock'};
+// gold badge reward for Sharpshooter: sniper, 35 damage (Oli), 1.5 bullets/s, small bullet hitbox
+GUNS.awpaw={name:'AWPaw',dmg:35,cool:1/1.5,speed:1100,size:.5,shots:1,snipe:1,hitR:3,info:'Sniper: 35 damage, tiny bullet, long cooldown',locked:()=>(STATS.archers||0)<50,lockMsg:'Get gold on Sharpshooter to unlock'};
 // gold badge reward for Protection Bypasser: a thrown spear, 20 damage, 35 to armour blobs
 GUNS.spear={name:'Spear',dmg:20,cool:.55,speed:700,size:1,shots:1,spear:1,info:'Thrown: 20 damage, 35 to armour blobs, long cooldown',locked:()=>(STATS.armours||0)<30,lockMsg:'Get gold on Protection Bypasser to unlock'};
 // secret weapon (Oli): typing CHICKEN DEFENCE also unlocks the Clucker: 3 eggs in a row, 5 damage each, 0.65s cooldown
@@ -304,7 +304,7 @@ function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
 }
 // weapon rarities (Oli): the card background shows the rarity colour
 const RARITY={common:['Common','#c9ccd1'],rare:['Rare','#8ec5ff'],epic:['Epic','#c9a2f2'],legendary:['Legendary','#f5c84a'],special:['Special','#8fdc8a'],secret:['Secret','#ff6b6b']};
-const GUN_RARITY={blaster:'common',scatter:'common',cannon:'common',awpaw:'rare',spear:'rare',minigun:'epic',dynamite:'epic',wildfire:'legendary',clucker:'secret'};
+const GUN_RARITY={blaster:'common',scatter:'common',cannon:'common',awpaw:'rare',spear:'epic',minigun:'rare',dynamite:'epic',wildfire:'legendary',clucker:'secret'};
 const SKIN_RARITY={ginger:'common',black:'common',calico:'common',white:'common',grape:'rare',ninja:'rare',sandy:'rare',kingcat:'epic',cardboard:'epic',goldie:'legendary',oreo:'special',tabby:'special',moshimaali:'special',vespersaffy:'special',chicken:'secret'};
 // weapon stats for the picker: damage per bullet and bullets per second, plus each weapon's special ability
 const ABILITY={blaster:'Original, Simple, Effective.',scatter:'Fires 3 bullets in a spread',cannon:'Big bullets with big knockback',minigun:'Sprays bullets, tiny knockback',dynamite:'Explodes like a TNT blob, hurting every blob nearby',awpaw:'Tiny bullet, so aim carefully',spear:'Does 35 damage to armour blobs and bypasses shield blob shields',wildfire:'3 flaming arrows in a spread',clucker:'Lays 3 eggs in a row'};
@@ -387,7 +387,8 @@ const UPDATES=[
   ["p","Axe blobs now carry real axes instead of scythes."],
   ["p","Axes now look like orange splitting axes."],
   ["m","A secret weapon has appeared... the same code might work twice."],
-  ["p","The secret weapon now has a longer cooldown."]];
+  ["p","The secret weapon now has a longer cooldown."],
+  ["p","AWPaw damage set to 35 instead of 40, and it fires 1.5 bullets per second. Minigun is now Rare and the Spear is now Epic."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}

@@ -53,9 +53,9 @@ GUNS = {
     # gold badge reward for Kaboom: shoots dynamite that explodes like a TNT blob
     "dynamite": dict(name="Dynamite Pistol", dmg=0, cool=.55, speed=520, size=1, shots=1, dyn=True,
                      info="Explodes like a TNT blob, long cooldown", unlock="tnt", lock_msg="Get gold on Kaboom"),
-    # gold badge reward for Sharpshooter: sniper, 40 damage, small bullet hitbox
-    "awpaw": dict(name="AWPaw", dmg=40, cool=.55, speed=1100, size=.5, shots=1, snipe=True, hit_r=3,
-                  info="Sniper: 40 damage, tiny bullet, long cooldown", badge="archers"),
+    # gold badge reward for Sharpshooter: sniper, 35 damage (Oli), 1.5 bullets/s, small bullet hitbox
+    "awpaw": dict(name="AWPaw", dmg=35, cool=1 / 1.5, speed=1100, size=.5, shots=1, snipe=True, hit_r=3,
+                  info="Sniper: 35 damage, tiny bullet, long cooldown", badge="archers"),
     # gold badge reward for Protection Bypasser: a thrown spear, 20 damage, 35 to armour blobs
     "spear": dict(name="Spear", dmg=20, cool=.55, speed=700, size=1, shots=1, spear=True,
                   info="Thrown: 20 damage, 35 to armour blobs, long cooldown", badge="armours"),
@@ -140,6 +140,7 @@ UPDATES = [
     ("p", "Axes now look like orange splitting axes."),
     ("m", "A secret weapon has appeared... the same code might work twice."),
     ("p", "The secret weapon now has a longer cooldown."),
+    ("p", "AWPaw damage set to 35 instead of 40, and it fires 1.5 bullets per second. Minigun is now Rare and the Spear is now Epic."),
 ]
 
 
@@ -170,8 +171,8 @@ MAX_DMG, MAX_BPS = 40, 20
 RARITY = {"common": ("Common", "#c9ccd1"), "rare": ("Rare", "#8ec5ff"), "epic": ("Epic", "#c9a2f2"),
           "legendary": ("Legendary", "#f5c84a"), "special": ("Special", "#8fdc8a"),
           "secret": ("Secret", "#ff6b6b")}
-GUN_RARITY = {"blaster": "common", "scatter": "common", "cannon": "common", "awpaw": "rare", "spear": "rare",
-              "minigun": "epic", "dynamite": "epic", "wildfire": "legendary", "clucker": "secret"}
+GUN_RARITY = {"blaster": "common", "scatter": "common", "cannon": "common", "awpaw": "rare", "spear": "epic",
+              "minigun": "rare", "dynamite": "epic", "wildfire": "legendary", "clucker": "secret"}
 SKIN_RARITY = {"ginger": "common", "black": "common", "calico": "common", "white": "common", "grape": "rare",
                "ninja": "rare", "sandy": "rare", "kingcat": "epic", "cardboard": "epic", "goldie": "legendary",
                "oreo": "special", "tabby": "special", "moshimaali": "special", "vespersaffy": "special", "chicken": "secret"}
