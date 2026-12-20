@@ -1,0 +1,1635 @@
+"""
+Cat Defence - Python version (Pygame)
+
+A cat defends its cardboard box castle from waves of purple blobs.
+
+How to run:
+    pip install pygame
+    python cat_defence.py
+
+Controls:
+    Up / Down arrows  move the cat
+    Space             shoot (hold to keep firing)
+    Mouse             click the menu buttons
+    Esc               back to the home screen
+
+Your badges, unlocks, gun and cat are saved in cat_defence_save.json
+next to this file.
+"""
+
+import json
+import math
+import os
+import random
+
+import pygame
+import pygame.gfxdraw
+
+# ---------------------------------------------------------------- settings
+W, H = 960, 540          # size of the play field
+HUD_H = 50               # strip above the field for the title and info
+TOP, BOT = 40, H - 20
+CASTLE = 48              # width of the cardboard castle on the left
+WALL = 70                # thickness of the castle wall on the walk out
+PAN_TIME = 1.8           # seconds for the walk from home to the desert
+INSIDE_CAT = (170, H - 128)  # where the cat sits on its cushion at home
+INSIDE_SCREENS = ("home", "gun", "skin", "badges", "reset", "pan", "reveal")
+REVEAL_GROW = 2.2         # seconds the silhouette grows before the new cat or weapon is revealed
+WAVES = 10
+TNT_DMG, TNT_RADIUS = 20, 140
+CASTLE_HP = 50
+# damage a blob does when it reaches the castle (king = instant game over)
+HIT = {"axe": 10, "armour": 10, "backup": 10, "sword": 15, "shield": 15, "bow": 0}
+
+SAVE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cat_defence_save.json")
+
+GUNS = {
+    "blaster": dict(name="Flame Gun", dmg=10, cool=.22, speed=620, size=1, shots=1, info="The original: 10 damage"),
+    "scatter": dict(name="Scatter Gun", dmg=5, cool=.3, speed=620, size=.7, shots=3, info="3 bullets, 5 damage each"),
+    "cannon": dict(name="Big Gun", dmg=20, cool=.55, speed=520, size=1.6, shots=1, info="20 damage, long cooldown"),
+    # won by beating King blob
+    "minigun": dict(name="Minigun", dmg=2, kb=1.5, cool=.05, speed=760, size=.45, shots=1,
+                    info="2 damage, very little cooldown", unlock="kills", lock_msg="Get gold on Blob Buster"),
+    # gold badge reward for Kaboom: shoots dynamite that explodes like a TNT blob
+    "dynamite": dict(name="Dynamite Pistol", dmg=0, cool=.55, speed=520, size=1, shots=1, dyn=True,
+                     info="Explodes like a TNT blob, long cooldown", unlock="tnt", lock_msg="Get gold on Kaboom"),
+    # gold badge reward for Sharpshooter: sniper, 40 damage, small bullet hitbox
+    "awpaw": dict(name="AWPaw", dmg=40, cool=.55, speed=1100, size=.5, shots=1, snipe=True, hit_r=3,
+                  info="Sniper: 40 damage, tiny bullet, long cooldown", badge="archers"),
+    # gold badge reward for Protection Bypasser: a thrown spear, 20 damage, 35 to armour blobs
+    "spear": dict(name="Spear", dmg=20, cool=.55, speed=700, size=1, shots=1, spear=True,
+                  info="Thrown: 20 damage, 35 to armour blobs, long cooldown", badge="armours"),
+    # reward for gold on every badge (with Goldie): 3 flaming arrows, 10 damage each, Big Gun cooldown
+    "wildfire": dict(name="Wildfire Bow", dmg=10, cool=.55, speed=640, size=1, shots=3, fire_arrow=True,
+                     info="3 flaming arrows, 10 damage each, long cooldown", unlock="allgold", lock_msg="Get gold on every badge"),
+}
+MINIGUN = GUNS["minigun"]
+
+# weapon stats for the picker: damage per bullet, bullets per second and each weapon's special ability
+ABILITY = {"blaster": "Original, Simple, Effective.", "scatter": "Fires 3 bullets in a spread",
+           "cannon": "Big bullets with big knockback", "minigun": "Sprays bullets, tiny knockback",
+           "dynamite": "Explodes like a TNT blob, hurting every blob nearby", "awpaw": "Tiny bullet, so aim carefully",
+           "spear": "Does 35 damage to armour blobs and bypasses shield blob shields", "wildfire": "3 flaming arrows in a spread"}
+MAX_DMG, MAX_BPS = 40, 20
+
+# weapon rarities (Oli): the card background shows the rarity colour
+RARITY = {"common": ("Common", "#c9ccd1"), "rare": ("Rare", "#8ec5ff"), "epic": ("Epic", "#c9a2f2"),
+          "legendary": ("Legendary", "#f5c84a"), "special": ("Special", "#8fdc8a")}
+GUN_RARITY = {"blaster": "common", "scatter": "common", "cannon": "common", "awpaw": "rare", "spear": "rare",
+              "minigun": "epic", "dynamite": "epic", "wildfire": "legendary"}
+SKIN_RARITY = {"ginger": "common", "black": "common", "calico": "common", "white": "common", "grape": "rare",
+               "ninja": "rare", "sandy": "rare", "kingcat": "epic", "cardboard": "epic", "goldie": "legendary",
+               "oreo": "special", "tabby": "special", "moshimaali": "special", "vespersaffy": "special"}
+
+# the two brothers drawn by the Moshi & Maali skin (not pickable on their own)
+DUO_SKINS = {
+    "moshi": dict(name="Moshi", body="#9a8f84", tail="#7d7268", belly="#ece6dc", stripe="#4a3f36", eye="#8a9a3c",
+                  whisk="#ffffff88", tabby=True, acc="witch", hat="#f07a1a", hat_dk="#c45a0a"),
+    "vesper": dict(name="Vesper", body="#8f949c", tail="#80858d", belly="#a3a8b0", stripe="#8f949c", eye="#6fa86a",
+                   whisk="#ffffff88", big_ears=True, collar="#e9e4d8", tag="silver"),
+    "saffy": dict(name="Saffy", body="#868a90", tail="#777b81", belly="#9ca0a6", stripe="#6d7177", eye="#c2c96a",
+                  whisk="#ffffff88", big_ears=True, collar="#5f8f96", tag="bell"),
+    "maali": dict(name="Maali", body="#6e6253", tail="#5a4f43", belly="#b8ab98", stripe="#2e261f", eye="#5fae6a",
+                  whisk="#ffffff88", tabby=True, acc="witch", hat="#8f6bc4", hat_dk="#6a4a9c"),
+}
+
+SKINS = {
+    "ginger": dict(name="Muffin", body="#f3922b", tail="#e07a1a", belly="#ffd9a8", stripe="#c8651a", eye="#1d3b12", whisk="#ffffff88"),
+    "black": dict(name="Shadow", body="#2b2b33", tail="#1f1f26", belly="#4a4a55", stripe="#2b2b33", eye="#f5d000", whisk="#ffffff88"),
+    "tabby": dict(name="Stormzy", body="#8d939c", tail="#767c85", belly="#d7dadf", stripe="#5a5f67", eye="#2f6db5", whisk="#ffffff88"),
+    "white": dict(name="Daisy", body="#f4f1ea", tail="#e2ddd2", belly="#ffffff", stripe="#f4f1ea", eye="#3a7bd5", whisk="#9a8f80"),
+    "calico": dict(name="Cheesecake", body="#f4f1ea", tail="#2b2b33", belly="#ffffff", stripe="#f4f1ea", eye="#1d3b12", whisk="#9a8f80", patch=("#f3922b", "#2b2b33")),
+    "moshimaali": dict(name="Moshi & Maali", duo=("moshi", "maali")),  # two tabby brothers sharing one gun
+    "vespersaffy": dict(name="Vesper & Saffy", duo=("saffy", "vesper")),  # two grey sisters, Vesper behind on the left
+    "oreo": dict(name="Oreo", body="#f7f5f0", tail="#2a2522", belly="#ffffff", stripe="#4a3e35", eye="#8f9a3c", whisk="#9a8f80", oreo=True),
+    # gold badge rewards
+    "grape": dict(name="Grape", body="#9b5de5", tail="#7a3fc4", belly="#d9b8ff", stripe="#6a2fb0", eye="#ffd23f", whisk="#ffffff88", unlock="king", lock_msg="Beat King blob to unlock"),
+    "sandy": dict(name="Sandy", body="#e2b77a", tail="#c99a5a", belly="#f7e3c0", stripe="#b8864a", eye="#1d3b12", whisk="#ffffff88", acc="shades", badge="best"),
+    "kingcat": dict(name="King Muffin", body="#f3922b", tail="#e07a1a", belly="#ffd9a8", stripe="#c8651a", eye="#1d3b12", whisk="#ffffff88", acc="crown", badge="kings"),
+    "goldie": dict(name="Goldie", body="#f5c518", tail="#d4a017", belly="#fff1a8", stripe="#c99a0e", eye="#7a3fc4", whisk="#ffffff88", unlock="allgold", lock_msg="Get gold on every badge"),
+    "ninja": dict(name="Ninja", body="#2b2b33", tail="#1f1f26", belly="#4a4a55", stripe="#2b2b33", eye="#f5d000", whisk="#ffffff88", acc="band", badge="blocked"),
+    "cardboard": dict(name="Cardboard", body="#c8955a", tail="#b98446", belly="#e0c08a", stripe="#8a5a2b", eye="#1d3b12", whisk="#ffffff88", acc="tape", badge="games"),
+}
+
+BADGES = [
+    dict(id="kills", name="Blob Buster", what="Blobs defeated", goals=(10, 100, 250), reward="Minigun"),
+    dict(id="best", name="Desert Explorer", what="Highest level reached", goals=(3, 6, 10), reward="Sandy cat"),
+    dict(id="tnt", name="Kaboom", what="TNT blobs blown up", goals=(1, 10, 100), reward="Dynamite Pistol"),
+    dict(id="kings", name="King Slayer", what="Times King blob beaten", goals=(1, 3, 5), reward="King Muffin cat"),
+    dict(id="blocked", name="They Really Hate You", what="Shots blocked by shields", goals=(1, 10, 25), reward="Ninja cat"),
+    dict(id="games", name="Loyal Guard", what="Games played", goals=(1, 4, 8), reward="Cardboard cat"),
+    dict(id="archers", name="Sharpshooter", what="Archer blobs defeated", goals=(5, 25, 50), reward="AWPaw"),
+    dict(id="armours", name="Protection Bypasser", what="Armour blobs defeated", goals=(5, 15, 30), reward="Spear"),
+]
+BADGE_BY_ID = {b["id"]: b for b in BADGES}
+TIERS = [("#7a6a5a55", "-", "Not yet"), ("#cd7f32", "B", "Bronze"), ("#c9d1db", "S", "Silver"), ("#ffd23f", "G", "Gold")]
+
+# blob kinds: health, speed multiplier, size
+KINDS = {
+    "axe": dict(hp=40, sp=1, r=30), "sword": dict(hp=60, sp=1.15, r=32), "bow": dict(hp=30, sp=.8, r=28),
+    "shield": dict(hp=60, sp=1.15, r=32), "armour": dict(hp=100, sp=.85, r=32),
+    "king": dict(hp=200, sp=.55, r=44), "backup": dict(hp=20, sp=1.1, r=24),
+}
+BLOB_COL = {"axe": "#9b4fe0", "backup": "#a861e0", "sword": "#7a3cc0", "shield": "#7a3cc0",
+            "armour": "#8a44d0", "king": "#9a50e0", "bow": "#b070f0"}
+BLOB_HI = {"axe": "#c77dff", "backup": "#d79cff", "sword": "#a866e8", "shield": "#a866e8",
+           "armour": "#b56cf0", "king": "#d38bff", "bow": "#dd9cff"}
+
+# fixed spots for scratches and tears on the castle; more show as health drops
+MARKS = [dict(x=6 + (i * 37) % 34, y=70 + (i * 131) % 420, k=i % 3, a=((i * 53) % 10) / 10 - .5) for i in range(16)]
+
+INK = "#3a1d10"
+CREAM = "#fff4e0"
+ORANGE = "#ff8a1f"
+
+
+def lane_y(l):
+    return TOP + 50 + l * ((BOT - TOP - 100) / 4)
+
+
+# ---------------------------------------------------------------- save data
+class Save:
+    def __init__(self):
+        self.data = {"stats": {}, "mini": False, "gun": "blaster", "skin": "ginger"}
+        try:
+            with open(SAVE_FILE) as f:
+                self.data.update(json.load(f))
+        except (OSError, ValueError):
+            pass
+
+    def write(self):
+        try:
+            with open(SAVE_FILE, "w") as f:
+                json.dump(self.data, f)
+        except OSError:
+            pass
+
+    @property
+    def stats(self):
+        return self.data["stats"]
+
+
+def tier_of(badge, v):
+    return sum(1 for g in badge["goals"] if v >= g)
+
+
+# ---------------------------------------------------------------- drawing pen
+def parse(c, alpha=1.0):
+    """'#rgb', '#rgba', '#rrggbb' or '#rrggbbaa' -> (r, g, b, a)"""
+    c = c.lstrip("#")
+    if len(c) in (3, 4):
+        c = "".join(ch * 2 for ch in c)
+    r, g, b = int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16)
+    a = int(c[6:8], 16) if len(c) == 8 else 255
+    return (r, g, b, max(0, min(255, int(a * alpha))))
+
+
+class Pen:
+    """Small canvas-style helper: translate/rotate/scale, then draw shapes as polygons."""
+
+    def __init__(self, surf):
+        self.surf = surf
+        self.m = (1, 0, 0, 1, 0, 0)
+        self.stack = []
+        self.alpha = 1.0
+
+    fonts = {}  # shared by every pen
+
+    def save(self):
+        self.stack.append((self.m, self.alpha))
+
+    def restore(self):
+        self.m, self.alpha = self.stack.pop()
+
+    def translate(self, x, y):
+        a, b, c, d, e, f = self.m
+        self.m = (a, b, c, d, e + a * x + c * y, f + b * x + d * y)
+
+    def rotate(self, r):
+        a, b, c, d, e, f = self.m
+        co, si = math.cos(r), math.sin(r)
+        self.m = (a * co + c * si, b * co + d * si, -a * si + c * co, -b * si + d * co, e, f)
+
+    def scale(self, sx, sy=None):
+        sy = sx if sy is None else sy
+        a, b, c, d, e, f = self.m
+        self.m = (a * sx, b * sx, c * sy, d * sy, e, f)
+
+    def pt(self, x, y):
+        a, b, c, d, e, f = self.m
+        return (a * x + c * y + e, b * x + d * y + f)
+
+    def k(self):
+        a, b, c, d, _, _ = self.m
+        return math.sqrt(abs(a * d - b * c))
+
+    def col(self, c):
+        return parse(c, self.alpha)
+
+    def poly(self, pts, color):
+        col = self.col(color)
+        if col[3] <= 0 or len(pts) < 3:
+            return
+        tp = [(int(round(x)), int(round(y))) for x, y in (self.pt(*p) for p in pts)]
+        pygame.gfxdraw.filled_polygon(self.surf, tp, col)
+        if col[3] == 255:
+            pygame.gfxdraw.aapolygon(self.surf, tp, col)
+
+    @staticmethod
+    def ellipse_pts(cx, cy, rx, ry, rot=0.0, a0=0.0, a1=math.tau, n=28):
+        co, si = math.cos(rot), math.sin(rot)
+        out = []
+        for i in range(n + 1):
+            t = a0 + (a1 - a0) * i / n
+            x, y = rx * math.cos(t), ry * math.sin(t)
+            out.append((cx + x * co - y * si, cy + x * si + y * co))
+        return out
+
+    def ellipse(self, cx, cy, rx, ry, color, rot=0.0):
+        if rx > 0 and ry > 0:
+            self.poly(self.ellipse_pts(cx, cy, rx, ry, rot), color)
+
+    def circle(self, cx, cy, r, color):
+        self.ellipse(cx, cy, r, r, color)
+
+    def rect(self, x, y, w, h, color):
+        if w > 0 and h > 0:
+            self.poly([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], color)
+
+    def rrect_pts(self, x, y, w, h, r):
+        r = max(0, min(r, w / 2, h / 2))
+        pts = []
+        for cx, cy, a0 in ((x + w - r, y + r, -math.pi / 2), (x + w - r, y + h - r, 0),
+                           (x + r, y + h - r, math.pi / 2), (x + r, y + r, math.pi)):
+            pts += self.ellipse_pts(cx, cy, r, r, 0, a0, a0 + math.pi / 2, 6)
+        return pts
+
+    def rrect(self, x, y, w, h, r, color):
+        if w > 0 and h > 0:
+            self.poly(self.rrect_pts(x, y, w, h, r), color)
+
+    def stroke(self, pts, color, width, closed=False):
+        if closed:
+            pts = list(pts) + [pts[0]]
+        hw = width / 2
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            dx, dy = x1 - x0, y1 - y0
+            ln = math.hypot(dx, dy) or 1
+            nx, ny = -dy / ln * hw, dx / ln * hw
+            self.poly([(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)], color)
+        if width >= 4:
+            for x, y in pts[1:-1]:
+                self.ellipse(x, y, hw, hw, color)
+
+    def line(self, x0, y0, x1, y1, color, width):
+        self.stroke([(x0, y0), (x1, y1)], color, width)
+
+    @staticmethod
+    def quad(p0, p1, p2, n=12):
+        return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+                 (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1])
+                for t in (i / n for i in range(n + 1))]
+
+    def font(self, size, big=False):
+        key = (size, big)
+        if key not in self.fonts:
+            self.fonts[key] = pygame.font.SysFont("arialblack,impact,arial" if big else "arial,helvetica", size, bold=True)
+        return self.fonts[key]
+
+    def text(self, s, x, y, size, color, align="left", big=False, outline=None, ow=3):
+        """Draw text with its baseline at local (x, y)."""
+        f = self.font(max(6, int(size * self.k())), big)
+        col = self.col(color)
+        img = f.render(s, True, col[:3])
+        if col[3] < 255:
+            img.set_alpha(col[3])
+        px, py = self.pt(x, y)
+        w, h = img.get_size()
+        if align == "center":
+            px -= w / 2
+        elif align == "right":
+            px -= w
+        py -= f.get_ascent()
+        if outline:
+            o = f.render(s, True, parse(outline)[:3])
+            if col[3] < 255:
+                o.set_alpha(col[3])
+            for dx in range(-ow, ow + 1, max(1, ow)):
+                for dy in range(-ow, ow + 1, max(1, ow)):
+                    if dx or dy:
+                        self.surf.blit(o, (px + dx, py + dy))
+        self.surf.blit(img, (px, py))
+        return w
+
+
+# ---------------------------------------------------------------- the game
+class Game:
+    def __init__(self):
+        pygame.init()
+        pygame.display.set_caption("Cat Defence")
+        self.win = pygame.display.set_mode((W, H + HUD_H))
+        self.field = pygame.Surface((W, H))
+        self.p = Pen(self.field)
+        self.clock = pygame.time.Clock()
+        self.save = Save()
+        self.t = 0.0
+        self.S = None
+        self.screen = "home"
+        self.end_title, self.end_text = "", ""
+        self.buttons = []
+        self.space_down = False
+        if not GUNS.get(self.save.data["gun"]) or self.locked(GUNS[self.save.data["gun"]]):
+            self.save.data["gun"] = "blaster"
+        if not SKINS.get(self.save.data["skin"]) or self.locked(SKINS[self.save.data["skin"]]):
+            self.save.data["skin"] = "ginger"
+        self.bg = self.make_background()
+        self.castle_img = self.make_castle()
+        self.inside_img = self.make_inside()
+        self.pan = -1.0
+
+    # ------------------------------------------------ unlocks and badges
+    def locked(self, item):
+        if item.get("unlock") == "kills":
+            return self.save.stats.get("kills", 0) < 250
+        if item.get("unlock") == "allgold":
+            return any(tier_of(b, self.save.stats.get(b["id"], 0)) < 3 for b in BADGES)
+        if item.get("unlock") == "king":
+            return self.save.stats.get("kings", 0) < 1
+        if item.get("unlock") == "tnt":
+            return self.save.stats.get("tnt", 0) < 100
+        if item.get("badge"):
+            b = BADGE_BY_ID[item["badge"]]
+            return self.save.stats.get(b["id"], 0) < b["goals"][2]
+        return False
+
+    def is_new(self, key, iid, item):
+        """Unlocked but not revealed yet: shows as a silhouette with an Unlock button."""
+        unlockable = item.get("unlock") or item.get("badge")
+        return bool(unlockable) and not self.locked(item) and f"{key}:{iid}" not in self.save.data.get("revealed", [])
+
+    def render_preview(self, key, iid, k):
+        """The cat holding the gun (as on a picker card) drawn onto its own surface, scaled by k."""
+        surf = pygame.Surface((int(170 * k), int(120 * k)), pygame.SRCALPHA)
+        pen = Pen(surf)
+        pen.scale(k)
+        pen.translate(52 - (CASTLE + 38), 0)
+        self.draw_cat(pen, 66, iid if key == "skin" else self.save.data["skin"],
+                      iid if key == "gun" else self.save.data["gun"])
+        return surf
+
+    @staticmethod
+    def silhouette(surf):
+        sil = surf.copy()
+        sil.fill((17, 17, 17, 255), special_flags=pygame.BLEND_RGBA_MIN)
+        return sil
+
+    def start_reveal(self, key, iid):
+        img = self.render_preview(key, iid, 2.4)
+        self.rev = dict(key=key, iid=iid, t0=self.t, img=img, sil=self.silhouette(img), done=False)
+        self.screen = "reveal"
+
+    def finish_reveal(self):
+        key = self.rev["key"]
+        self.rev = None
+        self.screen = "gun" if key == "gun" else "skin"
+
+    def draw_reveal(self):
+        """Unlock cutscene: the silhouette grows and shakes, flashes white, then the new cat or weapon appears."""
+        self.dim()
+        p, rv = self.p, self.rev
+        T = self.t - rv["t0"]
+        item = (GUNS if rv["key"] == "gun" else SKINS)[rv["iid"]]
+        ra = RARITY.get((GUN_RARITY if rv["key"] == "gun" else SKIN_RARITY).get(rv["iid"]), RARITY["common"])
+        q = min(1.0, T / REVEAL_GROW)
+        done = T >= REVEAL_GROW
+        cx, cy = W / 2, 220
+        p.save()
+        p.translate(cx, cy)
+        p.rotate(T * (.6 if done else 1.5 + 3 * q))
+        p.alpha = .55 if done else .15 + .4 * q
+        for _ in range(12):  # spinning light rays in the rarity colour
+            p.rotate(math.pi / 6)
+            p.poly([(0, 0), (-20, -170), (20, -170)], ra[1])
+        p.alpha = 1
+        p.restore()
+        img = rv["img"] if done else rv["sil"]
+        k = (1 + math.sin(T * 3) * .02) if done else (.5 + 1.9 * q ** 3) / 2.4
+        sw, sh = max(1, int(img.get_width() * k)), max(1, int(img.get_height() * k))
+        shake = 0 if done else math.sin(T * 50) * q * 4
+        self.field.blit(pygame.transform.smoothscale(img, (sw, sh)), (cx - sw / 2 + shake, cy + 8 - sh / 2))
+        if REVEAL_GROW - .15 < T < REVEAL_GROW + .5:  # white flash
+            flash = pygame.Surface((W, H), pygame.SRCALPHA)
+            flash.fill((255, 255, 255, int(255 * max(0, 1 - abs(T - REVEAL_GROW) / .5))))
+            self.field.blit(flash, (0, 0))
+        if done:
+            if not rv["done"]:
+                rv["done"] = True
+                self.save.data.setdefault("revealed", []).append(f"{rv['key']}:{rv['iid']}")
+                self.save.write()
+            tag = ra[0].upper()
+            tw = p.font(14).size(tag)[0] + 18
+            nw = p.font(40, True).size(item["name"] + "!")[0]
+            x0 = W / 2 - (tw + 12 + nw) / 2
+            p.rrect(x0, 412, tw, 24, 12, ra[1])
+            p.text(tag, x0 + 9, 430, 14, INK)
+            p.text(item["name"] + "!", x0 + tw + 12, 438, 40, ORANGE, big=True)
+            self.button("Awesome!", W / 2 - 90, 458, 180, 48, self.finish_reveal, True)
+
+    def lock_msg(self, item):
+        if item.get("lock_msg"):
+            return item["lock_msg"]
+        return "Get gold on " + BADGE_BY_ID[item["badge"]]["name"]
+
+    def stat(self, sid, v, keep_max=False):
+        b = BADGE_BY_ID[sid]
+        st = self.save.stats
+        old = st.get(sid, 0)
+        st[sid] = max(old, v) if keep_max else old + v
+        self.save.write()
+        a, n = tier_of(b, old), tier_of(b, st[sid])
+        if n > a and self.S:
+            gold_reward = n == 3 and b.get("reward")
+            txt = f"{TIERS[n][2]} badge: {b['name']}!" + (f" {b['reward']} unlocked!" if gold_reward else "")
+            if n == 3 and not self.locked(SKINS["goldie"]):
+                txt += " Every badge is gold: Goldie and the Wildfire Bow unlocked!"
+            self.S["toast"] = dict(text=txt, t=5 if gold_reward else 3, c=TIERS[n][0])
+
+    # ------------------------------------------------ waves
+    def pick(self, n):
+        pool = [("axe", 35), ("sword", 20), ("bow", 20)]
+        if n >= 6:
+            pool.append(("shield", 25))
+        if n >= 8:
+            pool.append(("armour", 15))
+        r = random.random() * sum(w for _, w in pool)
+        for k, w in pool:
+            r -= w
+            if r < 0:
+                return k
+        return "axe"
+
+    def kind_for(self, n, i):
+        if n == 1:
+            return "axe"
+        if n == 2:
+            return "sword" if i % 3 == 2 else "axe"
+        if n == 10 and i == 2:
+            return "king"
+        if n >= 8 and i == 4:
+            return "armour"
+        if n >= 6 and i == 3:
+            return "shield"
+        if i < 3:
+            return ("axe", "sword", "bow")[i]
+        return self.pick(n)
+
+    @staticmethod
+    def make_blob(kind, x, y, n):
+        K = KINDS[kind]
+        base = 12 + min(n, 5) * 4 + max(0, n - 5) * 1.5
+        return dict(kind=kind, hp=K["hp"], max=K["hp"], flash=0, block=0, shot=1.5 + random.random() * 2,
+                    summon=4, x=x, y=y, r=K["r"], ph=random.random() * 6,
+                    sp=(base + random.random() * 8) * K["sp"] * 1.15, dead=False)
+
+    def wave(self, n):
+        count = 3 + n * 2 if n <= 5 else (12 if n == 10 else 8 + n)
+        blobs = []
+        for i in range(count):
+            lane = i if i < 5 else random.randrange(5)
+            kind = self.kind_for(n, i)
+            if kind == "king":
+                x, y = W + 260, lane_y(lane)
+            else:
+                x = W + 40 + (random.random() * 120 if i < 5 else 140 + (i - 5) * 90 + random.random() * 60)
+                y = lane_y(lane) + random.random() * 20 - 10
+            blobs.append(self.make_blob(kind, x, y, n))
+        return blobs
+
+    def banner_time(self):
+        return 4.5 if self.S["wave"] == 10 and not self.save.stats.get("kings") else 2.5
+
+    def start(self):
+        # home is inside the castle: Play first walks the cat out through the wall to the desert
+        if self.screen == "home":
+            self.screen, self.pan = "pan", 0.0
+            return
+        self.S = dict(mode="play", wave=1, banner=2, cat_y=H / 2, fires=[], blobs=self.wave(1), arrows=[],
+                      stun=0, cool=0, puffs=[], castle=CASTLE_HP, shake=0, gun=self.save.data["gun"],
+                      up=False, msg=0, tnts=[], booms=[], tnt_t=6 + random.random() * 5, toast=None,
+                      first_king=False, why="")
+        self.screen = "play"
+        self.stat("games", 1)
+        self.stat("best", 1, True)
+
+    def end(self, win):
+        S = self.S
+        S["mode"] = "win" if win else "lose"
+        if win:
+            self.end_title = "You win!"
+            self.end_text = "All 10 levels cleared and King blob is beaten. The cardboard castle is safe."
+        else:
+            self.end_title = "Game over"
+            why = ("King blob smashed straight into your cardboard castle" if S["why"] == "king"
+                   else "Your cardboard castle fell apart")
+            self.end_text = f"{why} on level {S['wave']} of {WAVES}. Try again!"
+        self.screen = "end"
+
+    def gun_now(self):
+        return MINIGUN if self.S["up"] else GUNS[self.S["gun"]]
+
+    # ------------------------------------------------ actions
+    def shoot(self):
+        S = self.S
+        if not S or S["mode"] != "play" or S["cool"] > 0 or S["stun"] > 0:
+            return
+        G = self.gun_now()
+        spread = (-.17, 0, .17) if G["shots"] > 1 else (0,)
+        for a in spread:
+            S["fires"].append(dict(x=CASTLE + 96, y=S["cat_y"] - 6, size=G["size"], vx=G["speed"] * math.cos(a),
+                                   vy=G["speed"] * math.sin(a), dyn=G.get("dyn", False), snipe=G.get("snipe", False), spear=G.get("spear", False), fire_arrow=G.get("fire_arrow", False),
+                                   hit_r=G.get("hit_r", 12), mini=G is MINIGUN, hit=False))
+        if G is MINIGUN:  # an empty shell pops out for every bullet, gone after 0.25s
+            S.setdefault("shells", []).append(dict(x=CASTLE + 62, y=S["cat_y"] - 4, vx=-30 - random.random() * 70,
+                                                   vy=-160 - random.random() * 90, rot=random.random() * 6,
+                                                   spin=(random.random() - .5) * 30, life=.25))
+        S["cool"] = G["cool"]
+
+    def puff(self, x, y, n, speed=(60, 220), life=.6, **kind):
+        for _ in range(n):
+            a = random.random() * math.tau
+            s = random.uniform(*speed)
+            self.S["puffs"].append(dict(x=x, y=y, vx=math.cos(a) * s, vy=math.sin(a) * s, life=life, **kind))
+
+    def hurt(self, b, d, kb=6):
+        S = self.S
+        b["hp"] -= d
+        b["flash"] = .12
+        b["x"] += kb / 3 if b["kind"] == "king" else kb
+        if b["hp"] <= 0 and not b["dead"]:
+            b["dead"] = True
+            self.stat("kills", 1)
+            if b["kind"] == "bow":
+                self.stat("archers", 1)
+            if b["kind"] == "armour":
+                self.stat("armours", 1)
+            if b["kind"] == "king":
+                self.stat("kings", 1)
+                S["msg"] = 3
+                S["first_king"] = self.save.stats.get("kings", 0) == 1
+            self.puff(b["x"], b["y"], 16)
+        else:
+            self.puff(b["x"], b["y"], 5, life=.3)
+
+    def boom(self, x, y, from_gun=False):
+        S = self.S
+        if not from_gun:
+            self.stat("tnt", 1)
+        S["booms"].append(dict(x=x, y=y, life=.5))
+        for b in S["blobs"]:
+            if not b["dead"] and math.hypot(b["x"] - x, b["y"] - y) < TNT_RADIUS + b["r"] * .5:
+                self.hurt(b, TNT_DMG)
+        self.puff(x, y, 24, (80, 340))
+
+    # ------------------------------------------------ update
+    def update(self, dt, keys):
+        S = self.S
+        if S["mode"] != "play":
+            return
+        S["stun"] = max(0, S["stun"] - dt)
+        if not S["stun"]:
+            if keys[pygame.K_UP]:
+                S["cat_y"] -= 330 * dt
+            if keys[pygame.K_DOWN]:
+                S["cat_y"] += 330 * dt
+        S["cat_y"] = max(TOP + 30, min(BOT - 40, S["cat_y"]))
+        S["cool"] = max(0, S["cool"] - dt)
+        S["shake"] = max(0, S["shake"] - dt)
+        if keys[pygame.K_SPACE]:
+            self.shoot()
+        for f in S["fires"]:
+            f["x"] += f["vx"] * dt
+            f["y"] += f["vy"] * dt
+        S["banner"] = max(0, S["banner"] - dt)
+        S["msg"] = max(0, S["msg"] - dt)
+        if S["toast"]:
+            S["toast"]["t"] -= dt
+            if S["toast"]["t"] <= 0:
+                S["toast"] = None
+
+        spawn = []
+        for b in S["blobs"]:
+            if b["dead"] or S["banner"] > 0:
+                continue
+            b["x"] -= b["sp"] * dt
+            b["ph"] += dt * 3
+            b["flash"] = max(0, b["flash"] - dt)
+            if b["kind"] == "king" and b["x"] < W - 30:
+                b["summon"] -= dt
+                if b["summon"] <= 0:
+                    b["summon"] = 6 + random.random() * 3
+                    for k in range(3):
+                        y = max(TOP + 50, min(lane_y(4), b["y"] + (k - 1) * 95))
+                        spawn.append(self.make_blob("backup", b["x"] + 10 + random.random() * 30, y, S["wave"]))
+                        self.puff(b["x"], y, 6, (20, 80), .4)
+            if b["kind"] == "bow" and b["x"] < W - 20:
+                b["shot"] -= dt
+                if b["shot"] <= 0:
+                    b["shot"] = 3 + random.random() * 1.5
+                    S["arrows"].append(dict(x=b["x"] - b["r"] - 10, y=b["y"] - 4, hit=False))
+            for f in S["fires"]:
+                if f["hit"]:
+                    continue
+                if math.hypot(f["x"] - b["x"], f["y"] - b["y"]) < b["r"] + f["hit_r"]:
+                    f["hit"] = True
+                    if f["dyn"]:
+                        self.boom(f["x"], f["y"], True)
+                    elif b["kind"] == "shield" and not f.get("spear") and random.random() < .3:
+                        b["block"] = .4
+                        self.stat("blocked", 1)
+                        for _ in range(5):
+                            S["puffs"].append(dict(x=b["x"] - b["r"], y=b["y"], vx=-40 - random.random() * 80,
+                                                   vy=(random.random() - .5) * 140, life=.3, grey=True))
+                    else:
+                        G = self.gun_now()
+                        d = 35 if f.get("spear") and b["kind"] == "armour" else G["dmg"]
+                        self.hurt(b, d, G.get("kb", 6))
+                    break
+            b["block"] = max(0, b["block"] - dt)
+            if not b["dead"] and b["x"] - b["r"] <= CASTLE - 8:
+                if b["kind"] == "king":
+                    S["castle"] = 0
+                    S["why"] = "king"
+                    self.end(False)
+                    return
+                b["dead"] = True
+                d = HIT.get(b["kind"], 10)
+                S["castle"] = max(0, S["castle"] - d)
+                if d:
+                    S["shake"] = .3
+                    for _ in range(12):
+                        S["puffs"].append(dict(x=CASTLE, y=b["y"], vx=random.random() * 120,
+                                               vy=(random.random() - .5) * 200, life=.5, card=True))
+                if S["castle"] <= 0:
+                    S["why"] = "hp"
+                    self.end(False)
+                    return
+        S["blobs"] += spawn
+
+        if S["banner"] <= 0:
+            self.tnt_step(dt)
+        S["fires"] = [f for f in S["fires"] if not f["hit"] and f["x"] < W + 30 and -30 < f["y"] < H + 30]
+        for a in S["arrows"]:
+            a["x"] -= 380 * dt
+            if not a["hit"] and CASTLE + 6 < a["x"] < CASTLE + 76 and abs(a["y"] - (S["cat_y"] + 5)) < 34:
+                a["hit"] = True
+                S["stun"] = 1
+        S["arrows"] = [a for a in S["arrows"] if not a["hit"] and a["x"] > -30]
+        for p in S["puffs"]:
+            p["x"] += p["vx"] * dt
+            p["y"] += p["vy"] * dt
+            p["life"] -= dt
+        S["puffs"] = [p for p in S["puffs"] if p["life"] > 0]
+        for c in S.get("shells", []):
+            c["x"] += c["vx"] * dt
+            c["y"] += c["vy"] * dt
+            c["vy"] += 900 * dt
+            c["rot"] += c["spin"] * dt
+            c["life"] -= dt
+        S["shells"] = [c for c in S.get("shells", []) if c["life"] > 0]
+
+        if not any(not b["dead"] for b in S["blobs"]):
+            if S["wave"] >= WAVES:
+                self.end(True)
+            else:
+                S["wave"] += 1
+                self.stat("best", S["wave"], True)
+                S["blobs"] = self.wave(S["wave"])
+                S["banner"] = self.banner_time()
+                S["fires"], S["arrows"], S["tnts"] = [], [], []
+
+    def tnt_step(self, dt):
+        S = self.S
+        S["tnt_t"] -= dt
+        if S["tnt_t"] <= 0:
+            S["tnt_t"] = 8 + random.random() * 6
+            down = random.random() < .5
+            S["tnts"].append(dict(x=260 + random.random() * (W - 380), y=TOP - 30 if down else H + 30,
+                                  vy=(1 if down else -1) * (130 + random.random() * 40), ph=0, gone=False))
+        for n in S["tnts"]:
+            n["y"] += n["vy"] * dt
+            n["ph"] += dt * 14
+            for f in S["fires"]:
+                if not f["hit"] and math.hypot(f["x"] - n["x"], f["y"] - n["y"]) < 38:
+                    f["hit"] = True
+                    n["gone"] = True
+                    self.boom(n["x"], n["y"])
+                    break
+            if n["y"] < TOP - 50 or n["y"] > H + 50:
+                n["gone"] = True
+        S["tnts"] = [n for n in S["tnts"] if not n["gone"]]
+        for k in S["booms"]:
+            k["life"] -= dt
+        S["booms"] = [k for k in S["booms"] if k["life"] > 0]
+
+    # ------------------------------------------------ static pictures
+    def make_background(self):
+        surf = pygame.Surface((W, H))
+        p = Pen(surf)
+        for y in range(H):  # sand gradient
+            k = y / H
+            c = (int(0xf2 + (0xdc - 0xf2) * k), int(0xc7 + (0x9f - 0xc7) * k), int(0x7a + (0x55 - 0x7a) * k))
+            pygame.draw.line(surf, c, (0, y), (W, y))
+        for r in range(14):  # wind ripples
+            y0 = TOP + 20 + r * 36
+            p.stroke([(x, y0 + math.sin(x / 90 + r * 1.7) * 8) for x in range(0, W + 20, 20)], "#c98a4433", 3)
+        for dx, dy, rx, ry in ((260, 170, 190, 40), (640, 420, 240, 46), (820, 220, 150, 30), (180, 470, 160, 30)):
+            p.ellipse(dx, dy, rx, ry, "#b97a3a22")
+        for i in range(50):  # pebbles
+            p.ellipse((i * 157) % W, TOP + (i * 89) % (BOT - TOP), 4, 2.5, "#a8743c")
+        for x, y, k in ((300, 72, 1), (560, 64, .8), (860, 80, .9), (430, 520, .9), (720, 512, 1.1), (150, 508, .7)):
+            self.cactus(p, x, y, k)
+        p.circle(690, 360, 9, "#fbf1dc")  # a bleached skull
+        p.rect(684, 364, 12, 7, "#fbf1dc")
+        p.circle(686, 359, 2.5, "#6b4423")
+        p.circle(694, 359, 2.5, "#6b4423")
+        p.rect(0, 0, W, TOP - 6, "#00000044")
+        return surf
+
+    @staticmethod
+    def cactus(p, x, y, k):
+        p.save()
+        p.translate(x, y)
+        p.scale(k)
+        p.ellipse(6, 4, 16, 5, "#00000022")
+        for a, b, w, h in ((-7, -46, 14, 50), (-22, -30, 10, 20), (-22, -16, 18, 8), (12, -38, 10, 18), (4, -24, 18, 8)):
+            p.rrect(a - 1, b - 1, w + 2, h + 2, w / 2 + 1, "#3b6b2c")
+            p.rrect(a, b, w, h, w / 2, "#4f8a3c")
+        p.restore()
+
+    def make_inside(self):
+        """Inside the cardboard castle (the home screen), plus the thick wall you walk through."""
+        surf = pygame.Surface((W + WALL, H))
+        p = Pen(surf)
+        FL = H - 120
+        for y in range(FL):
+            k = y / H
+            surf.fill((int(0xd9 + (0xc0 - 0xd9) * k), int(0xa8 + (0x8a - 0xa8) * k), int(0x66 + (0x4c - 0x66) * k)), (0, y, W, 1))
+        for x in range(8, W, 14):  # corrugation
+            p.line(x, 0, x, FL, "#a8743c55", 2)
+        for x in (240, 520, 800):  # panel seams with tape
+            p.rect(x - 9, 0, 18, FL, "#e8cc94bb")
+            p.line(x, 0, x, FL, "#8a5a2b", 3)
+        for x in range(0, W, 160):  # ceiling flaps
+            pts = [(x, 0), (x + 160, 0), (x + 140, 22), (x + 20, 22)]
+            p.poly(pts, "#b98446")
+            p.stroke(pts, "#8a5a2b", 2, True)
+        # window cut into the wall, looking out at the desert
+        win = [(640, 96), (760, 90), (768, 170), (644, 176)]
+        p.poly(win, "#a9defc")
+        p.circle(735, 112, 11, "#ffe58a")
+        p.poly([(644, 160)] + p.quad((644, 160), (700, 138), (766, 156)) + [(768, 170), (644, 176)], "#e6b066")
+        p.rect(668, 136, 6, 26, "#4f8a3c")
+        p.rect(662, 142, 4, 10, "#4f8a3c")
+        p.rect(676, 140, 4, 9, "#4f8a3c")
+        p.ellipse(742, 158, 7, 5, "#9a50e0")
+        p.stroke(win, "#6b4423", 4, True)
+        # crayon drawing of a blob, crossed out
+        p.save()
+        p.translate(110, 150)
+        p.rotate(-.06)
+        p.rect(-46, -40, 92, 84, "#fff8ea")
+        p.rect(-6, -46, 12, 10, "#e8453c")
+        p.ellipse(0, 6, 24, 20, "#b070f0")
+        p.circle(-8, 2, 5, "#ffffff")
+        p.circle(8, 2, 5, "#ffffff")
+        p.line(-28, -22, 28, 34, "#e8453c", 5)
+        p.line(28, -22, -28, 34, "#e8453c", 5)
+        p.text("NO BLOBS!", 0, 40, 11, INK, "center")
+        p.restore()
+        # CAT HQ sign and a shelf with a trophy and a fish
+        p.rrect(830, 166, 108, 34, 6, "#8a5a2b")
+        p.text("CAT HQ", 884, 192, 20, "#ffd23f", "center", True)
+        p.rect(830, 230, 110, 8, "#8a5a2b")
+        p.poly([(850, 206), (870, 206), (866, 220), (854, 220)], "#ffd23f")
+        p.rect(857, 220, 6, 6, "#ffd23f")
+        p.rect(852, 226, 16, 4, "#ffd23f")
+        p.ellipse(906, 220, 16, 8, "#7fb4d6")
+        p.poly([(920, 220), (932, 210), (932, 230)], "#7fb4d6")
+        p.circle(898, 218, 2, "#1d2a33")
+        # floor
+        for y in range(FL, H):
+            k = (y - FL) / 120
+            surf.fill((int(0xa8 + (0x8a - 0xa8) * k), int(0x74 + (0x5a - 0x74) * k), int(0x3c + (0x2b - 0x3c) * k)), (0, y, W, 1))
+        for i in range(-8, 9):
+            p.line(W / 2 + i * 70, FL, W / 2 + i * 150, H, "#6b442355", 2)
+        p.line(0, FL, W, FL, "#6b4423", 3)
+        # rug, cushion, yarn and a toy mouse
+        p.ellipse(W / 2, H - 52, 230, 34, "#c0392b")
+        p.stroke(Pen.ellipse_pts(W / 2, H - 52, 210, 26), "#ffd23f", 3)
+        cx, cy = INSIDE_CAT
+        p.ellipse(cx + 10, cy + 50, 76, 20, "#5a7bd6")
+        p.ellipse(cx + 10, cy + 44, 64, 13, "#7a98e8")
+        p.circle(780, H - 60, 16, "#e8507a")
+        for a in (0, .8, 1.6):
+            p.stroke(Pen.ellipse_pts(780, H - 60, 16, 6, a), "#b8335a", 2)
+        p.stroke(p.quad((796, H - 58), (830, H - 30), (870, H - 48)), "#b8335a", 2)
+        p.ellipse(640, H - 30, 14, 8, "#9aa3ad")
+        p.circle(652, H - 36, 4, "#9aa3ad")
+        p.stroke(p.quad((626, H - 30), (612, H - 24), (604, H - 34)), "#9aa3ad", 2)
+        p.poly([(W, H / 2 - 110), (W, FL), (W - 120, FL)], "#ffe9b022")
+        # the thick cardboard wall, cut open, with a doorway
+        p.rect(W, 0, WALL, H, "#c8955a")
+        p.stroke([(W + WALL / 2 + math.sin(y / 8) * (WALL / 2 - 8), y) for y in range(0, H + 4, 4)], "#a8743c", 2)
+        p.line(W + 1.5, 0, W + 1.5, H, "#8a5a2b", 3)
+        p.line(W + WALL - 1.5, 0, W + WALL - 1.5, H, "#8a5a2b", 3)
+        p.rrect(W + 8, H / 2 - 90, WALL - 16, 180, 20, "#3a1d10aa")
+        return surf
+
+    def draw_inside(self):
+        """Home screen view, or the walk out to the desert while self.pan runs 0..1."""
+        p, t = self.p, self.t
+        q = max(0.0, self.pan)
+        e = 2 * q * q if q < .5 else 1 - (-2 * q + 2) ** 2 / 2
+        cam = e * (W + WALL)
+        if q > 0:
+            self.field.blit(self.bg, (0, 0))
+            self.draw_castle()
+            desert = self.field.copy()
+            self.field.blit(self.inside_img, (-cam, 0))
+            self.field.blit(desert, (W + WALL - cam, 0))
+        else:
+            self.field.blit(self.inside_img, (0, 0))
+        colors = ("#ff5a5a", "#ffd23f", "#5fd35a", "#5ab4ff", "#d38bff")
+        p.save()
+        p.translate(-cam, 0)
+        p.stroke([(x, 34 + math.sin(x / 48 * math.pi) * 10) for x in range(0, W + 10, 10)], INK, 1.5)
+        for i in range(20):  # twinkling fairy lights
+            x = 24 + i * 48
+            y = 34 + math.sin(x / 48 * math.pi) * 10 + 8
+            on = math.sin(t * 3 + i) > -.3
+            if on:
+                p.circle(x, y, 11, colors[i % 5] + "33")
+            p.ellipse(x, y, 4, 6, colors[i % 5] + ("" if on else "77"))
+        p.restore()
+        cx, cy = INSIDE_CAT
+        sx = cx + (CASTLE + 38 - cx) * e
+        sy = cy + (H / 2 - cy) * e - (abs(math.sin(q * math.pi * 7)) * 14 * (1 - e * e) if q > 0 else 0)
+        p.save()
+        p.translate(sx - (CASTLE + 38), 0)
+        self.draw_cat(p, sy, self.save.data["skin"], self.save.data["gun"])
+        p.restore()
+
+    def make_castle(self):
+        surf = pygame.Surface((CASTLE + 24, H), pygame.SRCALPHA)
+        p = Pen(surf)
+        w, bh = CASTLE, 58
+        p.rect(w, 0, 8, H, "#00000022")
+        r, y = 0, H - bh
+        while y > -bh:
+            off = -w / 2 if r % 2 else 0
+            x = off
+            while x < w:
+                p.rect(x, y, w, bh, "#c8955a" if (r + round(x)) % 3 else "#b98446")
+                p.stroke([(x + 1, y + 1), (x + w - 1, y + 1), (x + w - 1, y + bh - 1), (x + 1, y + bh - 1)], "#8a5a2b", 2, True)
+                p.rect(x + w / 2 - 4, y + 2, 8, bh - 4, "#e0c08a99")
+                x += w
+            r += 1
+            y -= bh
+        for y in range(TOP + 6, H, 46):  # battlements on the wall face
+            p.rect(w, y, 10, 22, "#c8955a")
+            p.stroke([(w, y), (w + 10, y), (w + 10, y + 22), (w, y + 22)], "#8a5a2b", 2, True)
+        for ty in (TOP - 2, H - 112):  # towers
+            p.rect(0, ty, w + 16, 80, "#d6a468")
+            p.stroke([(1, ty), (w + 15, ty), (w + 15, ty + 80), (1, ty + 80)], "#8a5a2b", 2, True)
+            p.rect(w - 6, ty + 24, 10, 20, "#8a5a2b")
+            for x in range(0, w + 16, 16):
+                p.rect(x, ty - 12, 10, 12, "#d6a468")
+                p.stroke([(x, ty - 12), (x + 10, ty - 12), (x + 10, ty), (x, ty)], "#8a5a2b", 2, True)
+        img = Pen(surf).font(12).render("THIS SIDE UP ^", True, parse("#8a5a2b")[:3])
+        img = pygame.transform.rotate(img, 90)
+        surf.blit(img, (w / 2 + 2 - img.get_width() / 2, H / 2 - 70 - img.get_height() / 2))
+        return surf
+
+    # ------------------------------------------------ drawing the field
+    def draw_castle(self):
+        p, S = self.p, self.S
+        hp = S["castle"] if S else CASTLE_HP
+        shake = (random.random() - .5) * 8 * S["shake"] / .3 if S and S["shake"] > 0 else 0
+        self.field.blit(self.castle_img, (shake, 0))
+        p.save()
+        p.translate(shake, 0)
+        for ty in (TOP - 2, H - 112):  # flags
+            p.line(14, ty - 12, 14, ty - 40, "#5a3418", 3)
+            p.poly([(14, ty - 40), (40 + math.sin(self.t * 5) * 3, ty - 33), (14, ty - 26)], ORANGE)
+            p.circle(22, ty - 33, 2.5, INK)
+        n = round((1 - hp / CASTLE_HP) * len(MARKS))
+        for m in MARKS[:n]:  # scratches, tears and dents
+            p.save()
+            p.translate(m["x"], m["y"])
+            p.rotate(m["a"])
+            if m["k"] == 0:
+                for o in (-5, 0, 5):
+                    p.line(o - 6, -10, o + 6, 10, "#6b4423", 2)
+            elif m["k"] == 1:
+                p.poly([(-8, -6), (-2, -2), (-6, 4), (2, 2), (8, 8), (4, -2), (8, -8), (0, -4)], INK)
+            else:
+                p.ellipse(0, 0, 10, 6, "#8a5a2b88")
+                p.line(-8, 0, 8, 1, "#6b4423", 1.5)
+            p.restore()
+        if hp / CASTLE_HP <= .4:  # a bent, drooping flap
+            pts = [(CASTLE, 250), (CASTLE + 16, 262), (CASTLE + 12, 300), (CASTLE, 292)]
+            p.poly(pts, "#b98446")
+            p.stroke(pts, "#8a5a2b", 2, True)
+        p.restore()
+        pct = round(hp / CASTLE_HP * 100)
+        x = CASTLE + 28
+        p.text(f"Castle {pct}%", x, 26, 15, CREAM)
+        p.rrect(x + 100, 14, 154, 16, 8, "#3a1d10cc")
+        p.rrect(x + 102, 16, 150 * hp / CASTLE_HP, 12, 6, "#5fd35a" if pct > 50 else "#ffc02e" if pct > 25 else "#ff4a3a")
+        p.text("BLOBS INCOMING >", W - 130, 26, 15, CREAM, "right")
+
+    def draw_cat(self, p, y, skin, gun, up=False, no_gun=False, dx=0):
+        K = SKINS.get(skin) or DUO_SKINS.get(skin) or SKINS["ginger"]
+        t = self.t
+        if K.get("duo"):  # second brother sits behind, the first holds the gun, both get a paw on it
+            self.draw_cat(p, y - 10, K["duo"][1], gun, up, True, -30)
+            self.draw_cat(p, y + 4, K["duo"][0], gun, up, False, 6)
+            p.save()
+            p.translate(CASTLE + 44, y + 4)
+            p.circle(42, 9, 7, DUO_SKINS[K["duo"][1]]["belly"])
+            p.restore()
+            return
+        p.save()
+        p.translate(CASTLE + 38 + dx, y)
+        p.stroke(p.quad((-18, 20), (-48, 10 + math.sin(t * 4) * 8), (-38, -18)), K["tail"], 10)  # tail
+        p.ellipse(0, 18, 26, 24, K["body"])  # body
+        if K.get("patch"):
+            p.ellipse(-12, 10, 12, 14, K["patch"][0], .4)
+            p.ellipse(-8, 32, 10, 8, K["patch"][1])
+        if K.get("oreo"):  # Oreo's dark tabby saddle on the back
+            p.ellipse(-11, 10, 13, 17, "#2a2522", .25)
+            for yy in (-2, 6, 14):
+                p.stroke(p.quad((-22, yy), (-14, yy - 4), (-4, yy + 2), 6), "#5a4a3e", 1.5)
+        p.ellipse(6, 24, 13, 15, K["belly"])
+        if K.get("tabby"):  # tabby stripes on the back
+            for yy in (2, 12, 22):
+                p.stroke(p.quad((-24, yy), (-15, yy - 7), (-7, yy - 1), 6), K["stripe"], 3)
+        p.circle(4, -18, 22, K["body"])  # head
+        if K.get("patch"):
+            p.circle(-8, -26, 11, K["patch"][0])
+            p.circle(16, -30, 8, K["patch"][1])
+        if K.get("oreo"):  # dark cap over head and eyes, white blaze down the middle
+            p.poly(p.ellipse_pts(4, -18, 22, 22, 0, math.pi - .18, math.tau + .18), "#2a2522")
+            p.ellipse(-4, -16, 9, 6, "#2a2522")
+            p.ellipse(18, -16, 8, 6, "#2a2522")
+            for xx in (-10, -4, 16, 22):
+                p.line(xx, -36, xx + 1, -28, "#5a4a3e", 1.5)
+            p.poly([(9, -40), (8, -22), (4, -8), (18, -8), (12, -22), (11, -40)], K["body"])
+        for s in (-1, 1):  # ears
+            c = "#2a2522" if K.get("oreo") else (K["patch"][0 if s < 0 else 1] if K.get("patch") else K["body"])
+            eb = 1 if K.get("big_ears") else 0
+            p.poly([(4 + s * 8, -34), (4 + s * (20 + 6 * eb), -50 - 14 * eb), (4 + s * (22 + 4 * eb), -26)], c)
+            p.poly([(4 + s * 11, -33), (4 + s * (18 + 6 * eb), -44 - 14 * eb), (4 + s * (19 + 3 * eb), -30)],
+                   "#d9b3c4" if eb else "#ffb3b3")
+        for d in (-6, 0, 6):  # stripes
+            p.line(4 + d, -39, 4 + d, -31, K["stripe"], 3)
+        for s in (-1, 1):  # eyes
+            p.ellipse(6 + s * 8, -20, 5, 6, "#ffffff")
+            p.ellipse(8 + s * 8, -20, 3, 4.5, K["eye"])
+            p.ellipse(8 + s * 8, -20, 1.3, 3.5, "#111111")
+        p.poly([(10, -12), (16, -12), (13, -8)], "#e9a3a3" if K.get("oreo") else "#e8507a")  # nose
+        for d in (-3, 1):  # whiskers
+            p.line(18, -10 + d, 34, -12 + d * 2, K["whisk"], 1.5)
+            p.line(8, -10 + d, -8, -12 + d * 2, K["whisk"], 1.5)
+        acc = K.get("acc")
+        if acc == "crown":
+            pts = [(-8, -36), (-10, -52), (-2, -44), (4, -56), (10, -44), (18, -52), (16, -36)]
+            p.poly(pts, "#ffd23f")
+            p.stroke(pts, "#b8860b", 1.5, True)
+            p.circle(4, -42, 2.5, "#e8304a")
+        elif acc == "shades":
+            p.rrect(-5, -25, 12, 9, 3, "#1a1a1a")
+            p.rrect(11, -25, 12, 9, 3, "#1a1a1a")
+            p.rect(6, -23, 6, 2, "#1a1a1a")
+        elif acc == "band":
+            p.rect(-18, -33, 44, 6, "#d62828")
+            p.poly([(-16, -31), (-30, -38 + math.sin(t * 8) * 3), (-28, -28 + math.sin(t * 8) * 3)], "#d62828")
+        if K.get("collar"):
+            p.rrect(-13, 1, 35, 6, 3, K["collar"])
+            if K.get("tag") == "silver":
+                p.circle(8, 12, 6.5, "#8f949c")
+                p.circle(8, 12, 5.5, "#c9ced6")
+            else:
+                p.circle(8, 11, 4.5, "#d4a62a")
+                p.rect(6, 12, 4, 1.5, "#7a5a10")
+        if acc == "witch":  # knitted witch hat with a green band
+            p.poly([(-14, -38)] + p.quad((-14, -38), (-2, -60), (6, -72), 6) + p.quad((6, -72), (16, -82), (26, -74 + math.sin(t * 3) * 2), 6)
+                   + p.quad((26, -74 + math.sin(t * 3) * 2), (14, -70), (12, -60), 6) + [(22, -38)], K["hat"])
+            for yy in (-46, -54, -62):
+                p.line(-8 + (yy + 38) * -.3, yy, 19 + (yy + 38) * .15, yy, K["hat_dk"], 1.5)
+            p.rect(-11, -46, 31, 6, "#2f8a4a")
+            p.rect(2, -46, 6, 6, "#5fc47a")
+            p.ellipse(4, -37, 29, 7, K["hat_dk"])
+            p.ellipse(4, -38, 27, 5.5, K["hat"])
+        elif acc == "tape":
+            p.rect(0, -40, 8, 44, "#e0c08acc")
+            p.text("FRAGILE", -12, 30, 7, "#8a5a2b")
+        if K.get("tabby"):  # cheek stripes
+            for sx in (-1, 1):
+                p.line(4 + sx * 15, -14, 4 + sx * 22, -16, K["stripe"], 2)
+                p.line(4 + sx * 15, -9, 4 + sx * 21, -9, K["stripe"], 2)
+        if not no_gun:
+            self.draw_gun(p, gun, up)
+            p.circle(22, 8, 7, K["belly"])  # paw on the gun
+        p.restore()
+
+    def draw_gun(self, p, gun, up):
+        t = self.t
+        if up or gun == "minigun":
+            p.rrect(10, -4, 30, 22, 5, "#3a3f48")
+            for k in range(3):
+                p.rect(38, 3 + math.sin(t * 40 + k * 2.09) * 5, 40, 4, "#8b95a3")
+            p.rect(36, -6, 6, 26, "#2c3038")
+            p.rect(74, -4, 6, 22, "#2c3038")
+            p.rect(20, 16, 10, 12, "#2c3038")
+            p.rect(14, 0, 20, 4, "#d4a017")
+        elif gun == "cannon":
+            p.rrect(12, -6, 50, 22, 6, "#6b2f1f")
+            p.rrect(58, -9, 14, 28, 4, "#2c3038")
+            p.rect(20, 14, 10, 14, "#2c3038")
+            p.rect(26, 0, 24, 5, "#ff6a1f")
+            p.circle(66, 5, 6, "#ffb020")
+        elif gun == "wildfire":
+            bow = p.quad((40, -24), (62, 6), (40, 36), 10)
+            p.stroke(bow, "#7a3e14", 5)
+            p.stroke(bow, "#ff8a1f", 2)
+            p.stroke([(40, -24), (18, 6), (40, 36)], "#f4ead2", 1.5)
+            p.rect(18, 4.5, 52, 3, "#8a5a2b")
+            p.ellipse(72, 6, 8 + math.sin(t * 40) * 2, 5, "#ff4d00" if math.sin(t * 30) > 0 else "#ffa31a")
+            p.ellipse(73, 6, 3, 2, "#fff0a0")
+        elif gun == "spear":
+            if not (self.S and self.S["cool"] > 0 and self.screen == "play"):
+                p.rect(-14, 3, 92, 5, "#8a5a2b")
+                p.rect(14, 2, 10, 7, "#6b4423")
+                p.poly([(76, -1), (98, 5.5), (76, 12)], "#cfd6de")
+                p.poly([(76, 5.5), (98, 5.5), (76, 12)], "#8b95a3")
+        elif gun == "awpaw":
+            p.rrect(6, 0, 34, 12, 3, "#4b5a3a")
+            p.rect(36, 3, 52, 5, "#2c3038")
+            p.rect(84, 1, 8, 9, "#2c3038")
+            p.rect(20, 10, 9, 16, "#2c3038")
+            p.rect(52, 8, 3, 12, "#2c3038")
+            p.rrect(26, -10, 26, 8, 3, "#1a1d22")
+            p.circle(52, -6, 3.5, "#7fd6ff")
+        elif gun == "dynamite":
+            p.rrect(14, 0, 34, 12, 3, "#5a3418")
+            p.rect(20, 10, 10, 16, "#2c3038")
+            p.rect(44, -2, 8, 16, "#2c3038")
+            p.rrect(48, 1, 20, 9, 2, "#d62828")
+            p.line(68, 5, 74, 0, INK, 2)
+            p.circle(75, -1, 3, "#ffe14a" if math.sin(t * 40) > 0 else "#ff7a1a")
+        elif gun == "scatter":
+            p.rect(14, 0, 36, 12, "#7a4a24")
+            p.poly([(46, 1), (72, -9), (72, 21), (46, 11)], "#8b95a3")
+            p.rect(70, -9, 5, 30, "#2c3038")
+            p.rect(20, 10, 10, 16, "#2c3038")
+            for yy in (-4, 6, 16):
+                p.circle(73, yy - 1, 2, "#ff6a1f")
+        else:
+            p.rect(14, 0, 46, 12, "#4a4f5a")
+            p.rect(56, -3, 10, 18, "#2c3038")
+            p.rect(20, 10, 10, 16, "#2c3038")
+            p.rect(30, 2, 16, 4, "#ff6a1f")
+
+    def draw_fire(self, f):
+        p, t = self.p, self.t
+        p.save()
+        p.translate(f["x"], f["y"])
+        if f["dyn"]:
+            p.rotate(t * 12)
+            p.rrect(-14, -5, 28, 10, 3, "#d62828")
+            p.rect(-4, -5, 3, 10, INK)
+            p.line(14, 0, 20, -4, INK, 2)
+            p.circle(21, -5, 3.5, "#ffe14a" if math.sin(t * 40) > 0 else "#ff7a1a")
+        elif f.get("fire_arrow"):
+            p.rotate(math.atan2(f["vy"], f["vx"]))
+            fl = math.sin(t * 30 + f["y"]) * 3
+            p.ellipse(-4, 0, 18 + fl, 7, "#ff4d00aa")
+            p.ellipse(2, 0, 10, 4.5, "#ffa31a")
+            p.rect(-34, -1.5, 40, 3, "#8a5a2b")
+            p.poly([(-34, 0), (-42, -5), (-38, 0), (-42, 5)], "#e8453c")
+            p.poly([(6, -4), (16, 0), (6, 4)], "#cfd6de")
+        elif f.get("spear"):
+            p.rect(-70, -2.5, 86, 5, "#8a5a2b")
+            p.rect(-40, -3.5, 10, 7, "#6b4423")
+            p.poly([(-70, 0), (-80, -7), (-76, 0), (-80, 7)], "#e8453c")
+            p.poly([(14, -7), (38, 0), (14, 7)], "#cfd6de")
+            p.poly([(14, 0), (38, 0), (14, 7)], "#8b95a3")
+        elif f.get("mini"):
+            p.scale(1.4)
+            p.rect(-26, -1, 20, 2, "#fff6c044")
+            p.rect(-7, -2.5, 9, 5, "#c9962e")
+            p.poly([(2, -2.5)] + p.quad((2, -2.5), (8, -2.5), (9, 0), 4) + p.quad((9, 0), (8, 2.5), (2, 2.5), 4), "#b87333")
+            p.rect(-6, -2, 10, 1, "#ffffff66")
+        elif f.get("snipe"):
+            p.rect(-46, -1.5, 40, 3, "#fff6c055")
+            p.ellipse(0, 0, 9, 2.5, "#ffe14a")
+            p.ellipse(3, 0, 4, 1.3, "#ffffff")
+        else:
+            p.scale(f["size"])
+            fl = math.sin(t * 30 + f["y"]) * 3
+            p.ellipse(-8, 0, 22 + fl, 10, "#ff4d00")
+            p.ellipse(-2, 0, 15, 7, "#ffa31a")
+            p.ellipse(3, 0, 7, 4, "#fff0a0")
+        p.restore()
+
+    def draw_blob(self, b):
+        p = self.p
+        king = b["kind"] == "king"
+        R = 30 if king else b["r"]
+        sq = math.sin(b["ph"]) * 3
+        p.save()
+        p.translate(b["x"], b["y"] + math.sin(b["ph"] * .7) * 4)
+        if king:
+            p.scale(b["r"] / 30)
+        p.ellipse(0, R + 4, R * .9, 6, "#00000033")  # shadow
+        sw = math.sin(b["ph"] * 1.4) * .5 - .3
+        p.save()
+        p.translate(-R + 6, 4)
+        kind = b["kind"]
+        if kind in ("axe", "armour", "king", "backup"):
+            p.rotate(sw)
+            p.rect(-4, -44, 7, 54, "#7a4a24")
+            blade = p.quad((-2, -44), (-30, -48), (-28, -22), 6) + p.quad((-28, -22), (-14, -30), (-2, -26), 6)
+            p.poly(blade, "#c9d1db")
+            p.stroke(blade, "#8b95a3", 2, True)
+        elif kind in ("sword", "shield"):
+            p.rotate(sw - .5)
+            blade = [(-4, -8), (-4, -58), (0, -66), (4, -58), (4, -8)]
+            p.poly(blade, "#dfe6ee")
+            p.stroke(blade, "#8b95a3", 1.5, True)
+            p.rect(-12, -10, 24, 6, "#d4a017")
+            p.rect(-3, -4, 6, 14, "#5a3418")
+            p.circle(0, 12, 4, "#d4a017")
+        else:  # bow
+            pull = max(0, 1 - b["shot"]) * 10
+            arc = Pen.ellipse_pts(8, 0, 30, 30, 0, 2.1, 4.18, 12)
+            p.stroke(arc, "#7a4a24", 4)
+            p.stroke([arc[0], (-6 + pull, 0), arc[-1]], "#f5ecd7", 1.5)
+            if b["shot"] < 1.2:
+                p.line(-6 + pull, 0, -40 + pull, 0, "#5a3418", 2.5)
+                p.poly([(-46 + pull, 0), (-38 + pull, -4), (-38 + pull, 4)], "#8b95a3")
+        p.restore()
+        # body with a lighter highlight
+        p.ellipse(0, 0, R + sq, R - sq, BLOB_COL[kind])
+        p.ellipse(-6, -8, (R + sq) * .6, (R - sq) * .55, BLOB_HI[kind])
+        # angry eyes looking at the cat
+        for d in (-12, 2):
+            p.circle(d, -6, 6, "#ffffff")
+            p.circle(d - 2, -5, 3, "#1a0730")
+        p.line(-19, -16, -7, -12, "#1a0730", 3)
+        p.line(9, -16, -3, -12, "#1a0730", 3)
+        p.stroke(Pen.ellipse_pts(-5, 10, 7, 7, 0, 3.6, 5.8, 8), "#1a0730", 3)
+        if kind == "sword":  # helmet
+            p.poly(Pen.ellipse_pts(0, -R + 14, R - 6, R - 6, 0, 3.3, 6.12, 12), "#9aa4b1")
+            p.rect(-2, -R - 4, 4, 10, "#9aa4b1")
+        if kind == "bow":  # green hood band
+            p.rect(-R + 4, -R + 8, 2 * R - 8, 6, "#3f7d3a")
+            p.poly([(R - 6, -R + 8), (R + 8, -R + 2), (R + 4, -R + 14)], "#3f7d3a")
+        if kind == "armour":
+            chest = Pen.ellipse_pts(0, 0, R - 2, R - 2, 0, .35, 2.8, 12) + [(-R + 6, 4), (R - 6, 4)]
+            p.poly(chest, "#8f99a6")
+            p.stroke(chest, "#5d6672", 2, True)
+            helm = Pen.ellipse_pts(0, -R + 16, R - 4, R - 4, 0, 3.25, 6.17, 12)
+            p.poly(helm, "#8f99a6")
+            p.stroke(helm, "#5d6672", 2, True)
+            for x in (-14, 0, 14):
+                p.circle(x, 14, 2.5, "#5d6672")
+        if king:
+            crown = [(-18, -R + 4), (-20, -R - 18), (-9, -R - 6), (0, -R - 22), (9, -R - 6), (20, -R - 18), (18, -R + 4)]
+            p.poly(crown, "#ffd23f")
+            p.stroke(crown, "#b8860b", 2, True)
+            p.circle(0, -R - 6, 3, "#e8304a")
+            for x in (-12, 12):
+                p.circle(x, -R - 4, 2.2, "#3fa9f5")
+        if kind == "shield":
+            p.ellipse(-R + 2, 6, 13, 20, "#d4a017")
+            p.ellipse(-R + 2, 6, 10.5, 17.5, "#fff3b0" if b["block"] > 0 else "#b5651d")
+            p.circle(-R + 2, 6, 4, "#d4a017")
+            if b["block"] > 0:
+                p.text("Blocked!", -R - 6, -R + 2, 13, INK, "center")
+        if b["flash"] > 0:
+            p.ellipse(0, 0, R + sq, R - sq, "#ffffffaa")
+        p.circle(-R + 6, 4, 7, "#8a3fd1")  # hand
+        bw, fr = 46, max(0, b["hp"] / b["max"])  # health bar
+        p.rrect(-bw / 2 - 2, -R - 22, bw + 4, 10, 5, "#3a1d10cc")
+        p.rrect(-bw / 2, -R - 20, bw * fr, 6, 3, "#5fd35a" if fr > .5 else "#ffc02e" if fr > .25 else "#ff4a3a")
+        p.text(str(max(0, b["hp"])), 0, -R - 26, 12, INK, "center")
+        p.restore()
+
+    def draw_tnt(self, n):
+        p, t = self.p, self.t
+        p.save()
+        p.translate(n["x"], n["y"] - abs(math.sin(n["ph"])) * 6)
+        p.ellipse(0, 30, 22, 5, "#00000033")
+        for s in (-1, 1):  # running feet
+            p.ellipse(s * 10, 24 + math.sin(n["ph"] + (3.14 if s > 0 else 0)) * 4, 7, 5, "#6a1fb0")
+        p.circle(0, 0, 26, "#a04ee0")
+        p.ellipse(-5, -7, 16, 14, "#e3a6ff")
+        for d in (-9, 9):  # panicked eyes
+            p.circle(d, -6, 7, "#ffffff")
+            p.circle(d, -6, 2.5, "#1a0730")
+        p.ellipse(0, 9, 5, 6, "#1a0730")
+        p.save()
+        p.translate(0, -34)  # dynamite overhead
+        for x in (-12, -4, 4):
+            p.rrect(x, -8, 8, 22, 2, "#d62828")
+        p.rect(-13, 0, 26, 4, INK)
+        p.text("TNT", 0, -10, 9, "#ffffff", "center")
+        p.stroke(p.quad((0, -8), (6, -16), (10, -20), 6), INK, 2)
+        p.circle(10, -21, 4, "#ffe14a" if math.sin(t * 40) > 0 else "#ff7a1a")
+        p.restore()
+        p.line(-18, -14, -14, -30, "#8a2fd0", 6)  # arms up
+        p.line(18, -14, 12, -30, "#8a2fd0", 6)
+        p.restore()
+
+    def draw_field(self):
+        p, S, t = self.p, self.S, self.t
+        if self.screen in INSIDE_SCREENS:
+            self.draw_inside()
+            return
+        self.field.blit(self.bg, (0, 0))
+        self.draw_castle()
+        if not S:
+            self.draw_cat(p, H / 2, self.save.data["skin"], self.save.data["gun"])
+            return
+        for b in S["blobs"]:
+            if not b["dead"]:
+                self.draw_blob(b)
+        for n in S["tnts"]:
+            self.draw_tnt(n)
+        for k in S["booms"]:
+            q = 1 - k["life"] / .5
+            p.alpha = 1 - q
+            rr = TNT_RADIUS * (.3 + .7 * q)
+            p.circle(k["x"], k["y"], rr, "#ffb020")
+            p.circle(k["x"], k["y"], TNT_RADIUS * .5 * (1 - q), "#fff3b0")
+            p.stroke(Pen.ellipse_pts(k["x"], k["y"], rr, rr), "#ff4d00", 6)
+            p.alpha = 1
+        for f in S["fires"]:
+            self.draw_fire(f)
+        for a in S["arrows"]:
+            p.line(a["x"], a["y"], a["x"] + 36, a["y"], "#5a3418", 3)
+            p.poly([(a["x"] - 8, a["y"]), (a["x"] + 2, a["y"] - 5), (a["x"] + 2, a["y"] + 5)], "#8b95a3")
+            p.poly([(a["x"] + 30, a["y"]), (a["x"] + 40, a["y"] - 6), (a["x"] + 36, a["y"]), (a["x"] + 40, a["y"] + 6)], "#e8e2d0")
+        for pf in S["puffs"]:
+            p.alpha = max(0, pf["life"] / .6)
+            c = "#c8955a" if pf.get("card") else "#d9dde3" if pf.get("grey") else "#ffb020" if pf["life"] > .3 else "#b06ae8"
+            p.circle(pf["x"], pf["y"], 6 * pf["life"] + 2, c)
+        p.alpha = 1
+        self.draw_cat(p, S["cat_y"], self.save.data["skin"], S["gun"], S["up"])
+        for c in S.get("shells", []):
+            p.save()
+            p.translate(c["x"], c["y"])
+            p.rotate(c["rot"])
+            p.rect(-4, -2, 8, 4, "#e0b040")
+            p.rect(-4, -2, 2, 4, "#a87a1e")
+            p.restore()
+        if self.screen == "play":  # pause button, top right of every level
+            self.button("|| Pause", W - 116, 4, 104, 30, self.pause, True, small=True)
+        if S["stun"] > 0:
+            for i in range(3):
+                a = t * 6 + i * 2.09
+                p.circle(CASTLE + 42 + math.cos(a) * 26, S["cat_y"] - 58 + math.sin(a) * 7, 5, "#ffe14a")
+            p.text("Stunned!", CASTLE + 12, S["cat_y"] - 72, 15, INK)
+        if self.screen == "play" and S["banner"] > 0:
+            p.alpha = min(1, S["banner"] * 1.5)
+            p.text(f"Level {S['wave']}", W / 2, H / 2, 60, ORANGE, "center", True, INK, 4)
+            sub = {2: "Sword blobs join in!", 3: "Archer blobs join in! Dodge their arrows",
+                   6: "Shield blobs join in! They block 30% of fire", 8: "Armour blobs join in! 100 health",
+                   10: "King blob is coming!"}.get(S["wave"], f"{len(S['blobs'])} blobs incoming")
+            p.text(sub, W / 2, H / 2 + 40, 20, INK, "center")
+            if S["wave"] == 10 and not self.save.stats.get("kings"):
+                p.text("Defeat him to unlock a new cat: Grape!", W / 2, H / 2 + 84, 28, "#ffd23f", "center", True, INK, 3)
+            p.alpha = 1
+        if S["toast"]:
+            to = S["toast"]
+            p.alpha = min(1, to["t"] * 2)
+            tw = p.font(18).size(to["text"])[0] + 70
+            p.rrect(W - tw - 16, H - 64, tw, 44, 22, "#3a1d10e6")
+            p.circle(W - tw + 8, H - 42, 12, to["c"])
+            p.text(to["text"], W - tw + 30, H - 36, 18, CREAM)
+            p.alpha = 1
+        if self.screen == "play" and S["msg"] > 0:
+            p.alpha = min(1, S["msg"] * 1.5)
+            p.text("King blob defeated!", W / 2, H / 2 - 10, 42, "#ffd23f", "center", True, INK, 4)
+            if S["first_king"]:
+                p.text("Grape cat unlocked! It is now in your cat choices", W / 2, H / 2 + 26, 20, INK, "center")
+            p.alpha = 1
+
+    # ------------------------------------------------ menus
+    def button(self, label, x, y, w, h, action, primary=False, enabled=True, small=False):
+        p = self.p
+        if small:
+            hover = pygame.Rect(x, y, w, h).collidepoint(self.mouse)
+            p.rrect(x, y, w, h, h / 2, "#ffa040" if hover else ORANGE)
+            p.text(label, x + w / 2, y + h / 2 + 5, 15, INK, "center")
+            self.buttons.append((pygame.Rect(x, y, w, h), action))
+            return
+        hover = pygame.Rect(x, y, w, h).collidepoint(self.mouse)
+        if primary:
+            p.rrect(x, y, w, h, h / 2, "#ffa040" if hover else ORANGE)
+            p.text(label, x + w / 2, y + h / 2 + 7, 20, INK, "center")
+        else:
+            p.rrect(x, y, w, h, h / 2, "#ffffff99" if hover else "#ffffff55")
+            p.rrect(x + 2, y + 2, w - 4, h - 4, h / 2 - 2, "#4a2a14" if hover else "#3a1d10")
+            p.text(label, x + w / 2, y + h / 2 + 7, 20, CREAM, "center")
+        if enabled:
+            self.buttons.append((pygame.Rect(x, y, w, h), action))
+
+    def dim(self):
+        shade = pygame.Surface((W, H), pygame.SRCALPHA)
+        shade.fill((42, 20, 10, 70 if self.screen in INSIDE_SCREENS else 205))
+        self.field.blit(shade, (0, 0))
+
+    def title(self, s, y):
+        self.p.text(s, W / 2, y, 50, ORANGE, "center", True)
+
+    def draw_home(self):
+        self.dim()
+        p = self.p
+        self.title("Cat Defence", 110)
+        p.text("Blobs are marching across the desert toward your cardboard box castle.", W / 2, 150, 17, CREAM, "center")
+        p.text("Survive all 10 levels!", W / 2, 174, 17, CREAM, "center")
+        bx = W / 2 - 130
+        self.button("Play", bx, 200, 260, 52, self.start, True)
+        self.button("Choose weapon", bx, 264, 260, 52, lambda: self.go("gun"))
+        self.button("Choose cat", bx, 328, 260, 52, lambda: self.go("skin"))
+        self.button("Badges", bx, 392, 260, 52, lambda: self.go("badges"))
+        self.button("Reset", W - 126, 12, 110, 40, lambda: self.go("reset"))
+        d = self.save.data
+        p.text(f"Weapon: {GUNS[d['gun']]['name']}  -  Cat: {SKINS[d['skin']]['name']}", W / 2, 478, 15, CREAM, "center")
+        p.text("Up/Down to move, Space to shoot (hold to keep firing)", W / 2, 502, 14, "#fff4e0aa", "center")
+
+    def pause(self):
+        if self.screen == "play" and self.S:
+            self.screen = "pause"
+
+    def resume(self):
+        if self.screen == "pause":
+            self.screen = "play"
+
+    def draw_pause(self):
+        self.dim()
+        self.title("Paused", 230)
+        self.button("Resume defending", W / 2 - 300, 270, 190, 52, self.resume, True)
+        self.button("Badges", W / 2 - 95, 270, 190, 52, lambda: self.go("pbadges"))
+        self.button("Retreat to castle", W / 2 + 110, 270, 190, 52, lambda: self.go("home"))
+
+    def go(self, screen):
+        self.screen = screen
+        if screen in INSIDE_SCREENS:
+            self.S = None
+
+    def choose(self, key, item_id):
+        self.save.data[key] = item_id
+        self.save.write()
+
+    def draw_picker(self, title, items, key, card_w, card_h, cols):
+        self.dim()
+        p = self.p
+        self.title(title, 64)
+        order = ("common", "special", "rare", "epic", "legendary")
+        rm = GUN_RARITY if key == "gun" else SKIN_RARITY
+        ids = sorted(items, key=lambda i: order.index(rm.get(i, "common")))
+        gap = 10
+        rows = (len(ids) + cols - 1) // cols
+        total_w = cols * card_w + (cols - 1) * gap
+        x0, y0 = (W - total_w) / 2, 84
+        for i, iid in enumerate(ids):
+            item = items[iid]
+            r, c = divmod(i, cols)
+            n_in_row = min(cols, len(ids) - r * cols)
+            rx0 = (W - (n_in_row * card_w + (n_in_row - 1) * gap)) / 2
+            x, y = rx0 + c * (card_w + gap), y0 + r * (card_h + gap)
+            lk = self.locked(item)
+            chosen = self.save.data[key] == iid
+            if chosen:
+                p.rrect(x - 3, y - 3, card_w + 6, card_h + 6, 16, "#ffffff")
+            ra = RARITY.get((GUN_RARITY if key == "gun" else SKIN_RARITY).get(iid))
+            p.rrect(x, y, card_w, card_h, 14, ra[1] if ra else "#ffd99a" if chosen else "#f2c77a")
+            if self.is_new(key, iid, item):  # silhouette with an Unlock button until revealed
+                sc = (card_w - 20) / 150 if key != "gun" else .7
+                sil = self.silhouette(self.render_preview(key, iid, sc))
+                self.field.blit(sil, (x + (card_w - 150 * sc) / 2, y + 4))
+                ra = RARITY.get((GUN_RARITY if key == "gun" else SKIN_RARITY).get(iid))
+                if ra:
+                    tw = p.font(11).size(ra[0].upper())[0] + 14
+                    p.rrect(x + 6, y + 6, tw, 17, 8, INK)
+                    p.text(ra[0].upper(), x + 13, y + 19, 11, CREAM)
+                if key == "gun":
+                    p.text("New weapon!", x + card_w / 2, y + card_h - 44, 15, INK, "center")
+                bw = min(120, card_w - 20)
+                self.button("Unlock", x + (card_w - bw) / 2, y + card_h - 36, bw, 30, lambda k=key, v=iid: self.start_reveal(k, v), True, small=True)
+                continue
+            # preview of the cat holding this gun / this cat holding your gun
+            p.save()
+            sc = (card_w - 20) / 150 if key != "gun" else .7
+            p.translate(x + (card_w - 150 * sc) / 2 - (CASTLE + 38 - 52) * sc, y + 4)
+            p.scale(sc)
+            pv = Pen(self.field)
+            pv.m, pv.alpha = p.m, p.alpha
+            self.draw_cat(pv, 62, iid if key == "skin" else self.save.data["skin"],
+                          iid if key == "gun" else self.save.data["gun"])
+            p.restore()
+            if ra:  # rarity tag in the corner
+                tw = p.font(11).size(ra[0].upper())[0] + 14
+                p.rrect(x + 6, y + 6, tw, 17, 8, INK)
+                p.text(ra[0].upper(), x + 13, y + 19, 11, CREAM)
+            name = item["name"]
+            if key == "gun":
+                self.draw_gun_stats(iid, item, x, y, card_w, lk)
+                if not lk:
+                    self.buttons.append((pygame.Rect(x, y, card_w, card_h), lambda k=key, v=iid: self.choose(k, v)))
+            elif lk:
+                p.rrect(x, y, card_w, card_h, 14, "#3a1d10cc")
+                ls = 14 if p.font(14).size("LOCKED: " + name)[0] < card_w - 8 else 11
+                p.text("LOCKED: " + name, x + card_w / 2, y + 34, ls, CREAM, "center")
+                for j, ln in enumerate(self.wrap(self.lock_msg(item), 12, card_w - 16)):
+                    p.text(ln, x + card_w / 2, y + 58 + j * 16, 12, CREAM, "center")
+            else:
+                lines = self.wrap(item.get("info", ""), 12, card_w - 10) if item.get("info") else []
+                p.text(name, x + card_w / 2, y + card_h - 14 - 16 * len(lines), 15, INK, "center")
+                for j, ln in enumerate(lines):
+                    p.text(ln, x + card_w / 2, y + card_h - 12 - 15 * (len(lines) - 1 - j), 12, INK, "center")
+                self.buttons.append((pygame.Rect(x, y, card_w, card_h), lambda k=key, v=iid: self.choose(k, v)))
+        by = y0 + rows * (card_h + gap) + 6
+        self.button("Back", W / 2 - 70, min(by, H - 54), 140, 44, lambda: self.go("home"))
+
+    def draw_gun_stats(self, iid, G, x, y, w, lk):
+        """Name, damage and bullets-per-second bars, and the special ability on a weapon card."""
+        p = self.p
+        p.text(G["name"], x + w / 2, y + 102, 15, INK, "center")
+        dmg = TNT_DMG if G.get("dyn") else G["dmg"]
+        bps = G["shots"] / G["cool"]
+        for j, (lbl, v, mx, txt, c) in enumerate((
+                ("Damage", dmg, MAX_DMG, f"{dmg}" + (f" x{G['shots']}" if G["shots"] > 1 else ""), "#e8453c"),
+                ("Bullets/s", bps, MAX_BPS, f"{round(bps, 1):g}", "#2f7fd6"))):
+            by = y + 112 + j * 16
+            p.text(lbl, x + 10, by + 9, 11, INK)
+            p.rrect(x + 72, by + 2, w - 122, 8, 4, "#00000022")
+            p.rrect(x + 72, by + 2, max(8, (w - 122) * min(1, v / mx)), 8, 4, c)
+            p.text(txt, x + w - 10, by + 9, 11, INK, "right")
+        p.text("DESCRIPTION", x + w / 2, y + 160, 10, "#3a1d10bb", "center")
+        txt = self.lock_msg(G) if lk else ABILITY.get(iid, "")
+        for j, ln in enumerate(self.wrap(txt, 12, w - 14)[:2]):
+            p.text(ln, x + w / 2, y + 174 + j * 14, 12, INK, "center")
+        if lk:
+            p.rrect(x, y, w, 190, 14, "#3a1d1066")
+            p.rrect(x + w / 2 - 40, y + 40, 80, 22, 11, INK)
+            p.text("LOCKED", x + w / 2, y + 56, 13, CREAM, "center")
+
+    def wrap(self, text, size, width):
+        f, lines, cur = self.p.font(size), [], ""
+        for word in text.split():
+            test = (cur + " " + word).strip()
+            if f.size(test)[0] > width and cur:
+                lines.append(cur)
+                cur = word
+            else:
+                cur = test
+        return lines + [cur]
+
+    def draw_badges(self):
+        self.dim()
+        p = self.p
+        self.title("Badges", 64)
+        cw, ch, gap = 300, 96, 10
+        st = self.save.stats
+        for i, b in enumerate(BADGES):
+            r, c = divmod(i, 3)
+            n_in_row = min(3, len(BADGES) - r * 3)
+            x = (W - (n_in_row * cw + (n_in_row - 1) * gap)) / 2 + c * (cw + gap)
+            y = 84 + r * (ch + gap)
+            v = st.get(b["id"], 0)
+            n = tier_of(b, v)
+            p.rrect(x, y, cw, ch, 14, "#f2c77a")
+            p.circle(x + 34, y + ch / 2, 24, "#00000033")
+            p.circle(x + 34, y + ch / 2, 21, TIERS[n][0])
+            p.text(TIERS[n][1], x + 34, y + ch / 2 + 8, 22, INK, "center", True)
+            p.text(f"{b['name']} - {TIERS[n][2]}", x + 66, y + 24, 15, INK)
+            nxt = b["goals"][n] if n < 3 else None
+            p.text(f"{b['what']}: {v}" + (f"  ({TIERS[n + 1][2]} at {nxt})" if nxt else "  (Gold!)"), x + 66, y + 44, 12, INK)
+            p.text("Gold reward: " + b["reward"] + (" (unlocked!)" if n == 3 else ""), x + 66, y + 62, 12, INK)
+            for k in range(3):
+                p.rrect(x + 66 + k * 28, y + 74, 24, 7, 3, TIERS[k + 1][0] if k < n else "#3a1d1033")
+        self.button("Back", W / 2 - 70, 84 + 3 * (ch + gap) + 6, 140, 44, lambda: self.go("pause" if self.screen == "pbadges" else "home"))
+
+    def reset_progress(self):
+        # back to only the 6 free cats, the 3 starter guns and no badges
+        self.save.data = {"stats": {}, "mini": False, "gun": "blaster", "skin": "ginger"}
+        self.save.write()
+        self.screen = "home"
+
+    def draw_reset(self):
+        self.dim()
+        self.title("Are You Sure?", 210)
+        self.p.text("All your cats, badges and guns will be reset.", W / 2, 252, 18, CREAM, "center")
+        self.button("Yes", W / 2 - 170, 290, 160, 52, self.reset_progress, True)
+        self.button("No", W / 2 + 10, 290, 160, 52, lambda: self.go("home"))
+
+    def draw_end(self):
+        self.dim()
+        p = self.p
+        self.title(self.end_title, 210)
+        p.text(self.end_text, W / 2, 260, 18, CREAM, "center")
+        self.button("Play again", W / 2 - 170, 300, 160, 52, self.start, True)
+        self.button("Home", W / 2 + 10, 300, 160, 52, lambda: self.go("home"))
+
+    def draw_hud(self):
+        self.win.fill(parse(INK)[:3])
+        hp = Pen(self.win)
+        hp.text("Cat Defence", 16, 38, 30, ORANGE, big=True)
+        S = self.S
+        if S and self.screen in ("play", "end"):
+            left = sum(1 for b in S["blobs"] if not b["dead"])
+            info = f"Level {S['wave']} of {WAVES}  -  Blobs left: {left}" + ("  -  Minigun!" if S["up"] else "") + \
+                   f"  -  Castle {round(S['castle'] / CASTLE_HP * 100)}%"
+            hp.text(info, W - 16, 32, 16, CREAM, "right")
+
+    # ------------------------------------------------ main loop
+    def run(self, max_frames=None, script=None):
+        frame = 0
+        running = True
+        while running:
+            dt = min(.05, self.clock.tick(60) / 1000)
+            self.t += dt
+            self.mouse = (-1, -1)
+            mx, my = pygame.mouse.get_pos()
+            self.mouse = (mx, my - HUD_H)
+            events = pygame.event.get()
+            if script:
+                events += script(self, frame)
+            for e in events:
+                if e.type == pygame.QUIT:
+                    running = False
+                elif e.type == pygame.KEYDOWN:
+                    if e.key in (pygame.K_p, pygame.K_ESCAPE) and self.screen in ("play", "pause"):
+                        self.pause() if self.screen == "play" else self.resume()
+                    elif e.key == pygame.K_SPACE and self.screen == "play":
+                        self.shoot()
+                    elif self.screen == "home" and e.unicode:
+                        # secret code: type GOLD on the home screen to get every gold badge
+                        self.typed = (getattr(self, "typed", "") + e.unicode.lower())[-4:]
+                        if self.typed == "gold":
+                            self.typed = ""
+                            for b in BADGES:
+                                self.save.stats[b["id"]] = max(self.save.stats.get(b["id"], 0), b["goals"][2])
+                            self.save.write()
+                            self.screen = "badges"
+                    elif e.key == pygame.K_ESCAPE and self.screen == "pbadges":
+                        self.screen = "pause"
+                    elif e.key == pygame.K_ESCAPE and self.screen != "home":
+                        self.screen = "home"
+                elif e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
+                    pos = (e.pos[0], e.pos[1] - HUD_H)
+                    for rect, action in self.buttons:
+                        if rect.collidepoint(pos):
+                            action()
+                            break
+            if self.screen == "pan":
+                self.pan += dt / PAN_TIME
+                if self.pan >= 1:
+                    self.pan, self.screen = -1.0, "desert"
+                    self.start()
+            if self.screen == "play" and self.S:
+                self.update(dt, pygame.key.get_pressed())
+            self.buttons = []
+            self.draw_field()
+            if self.screen == "home":
+                self.draw_home()
+            elif self.screen == "gun":
+                self.draw_picker("Pick your weapon", GUNS, "gun", 220, 192, 4)
+            elif self.screen == "skin":
+                self.draw_picker("Pick your cat", SKINS, "skin", 124, 124, 7)
+            elif self.screen in ("badges", "pbadges"):
+                self.draw_badges()
+            elif self.screen == "end":
+                self.draw_end()
+            elif self.screen == "reset":
+                self.draw_reset()
+            elif self.screen == "pause":
+                self.draw_pause()
+            elif self.screen == "reveal":
+                self.draw_reveal()
+            self.draw_hud()
+            self.win.blit(self.field, (0, HUD_H))
+            pygame.display.flip()
+            frame += 1
+            if max_frames and frame >= max_frames:
+                break
+        pygame.quit()
+
+
+if __name__ == "__main__":
+    Game().run()
