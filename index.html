@@ -180,8 +180,8 @@ GUNS.dynamite={name:'Dynamite Pistol',dmg:0,cool:.55,speed:520,size:1,shots:1,dy
 GUNS.awpaw={name:'AWPaw',dmg:40,cool:.55,speed:1100,size:.5,shots:1,snipe:1,hitR:3,info:'Sniper: 40 damage, tiny bullet, long cooldown',locked:()=>(STATS.archers||0)<50,lockMsg:'Get gold on Sharpshooter to unlock'};
 // gold badge reward for Protection Bypasser: a thrown spear, 20 damage, 35 to armour blobs
 GUNS.spear={name:'Spear',dmg:20,cool:.55,speed:700,size:1,shots:1,spear:1,info:'Thrown: 20 damage, 35 to armour blobs, long cooldown',locked:()=>(STATS.armours||0)<30,lockMsg:'Get gold on Protection Bypasser to unlock'};
-// secret weapon (Oli): typing CHICKEN DEFENCE also unlocks the Clucker: 3 eggs in a row, 5 damage each, 0.8s cooldown
-GUNS.clucker={name:'The Clucker',dmg:5,cool:.8,speed:680,size:1,shots:3,egg:1,info:'3 eggs in a row, 5 damage each',locked:()=>!STATS.chicken,lockMsg:'Secret!'};
+// secret weapon (Oli): typing CHICKEN DEFENCE also unlocks the Clucker: 3 eggs in a row, 5 damage each, 0.65s cooldown
+GUNS.clucker={name:'The Clucker',dmg:5,cool:.65,speed:680,size:1,shots:3,egg:1,info:'3 eggs in a row, 5 damage each',locked:()=>!STATS.chicken,lockMsg:'Secret!'};
 // reward for gold on every badge (with Goldie): 3 flaming arrows, 10 damage each, Big Gun cooldown
 GUNS.wildfire={name:'Wildfire Bow',dmg:10,cool:.55,speed:640,size:1,shots:3,fireArrow:1,info:'3 flaming arrows, 10 damage each, long cooldown',locked:()=>Object.keys(BADGE_GOLD).some(k=>(STATS[k]||0)<BADGE_GOLD[k]),lockMsg:'Get gold on every badge'};
 // the two brothers drawn by the Moshi & Maali skin (not pickable on their own)
