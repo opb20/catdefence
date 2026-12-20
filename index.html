@@ -180,8 +180,8 @@ GUNS.dynamite={name:'Dynamite Pistol',dmg:0,cool:.55,speed:520,size:1,shots:1,dy
 GUNS.awpaw={name:'AWPaw',dmg:40,cool:.55,speed:1100,size:.5,shots:1,snipe:1,hitR:3,info:'Sniper: 40 damage, tiny bullet, long cooldown',locked:()=>(STATS.archers||0)<50,lockMsg:'Get gold on Sharpshooter to unlock'};
 // gold badge reward for Protection Bypasser: a thrown spear, 20 damage, 35 to armour blobs
 GUNS.spear={name:'Spear',dmg:20,cool:.55,speed:700,size:1,shots:1,spear:1,info:'Thrown: 20 damage, 35 to armour blobs, long cooldown',locked:()=>(STATS.armours||0)<30,lockMsg:'Get gold on Protection Bypasser to unlock'};
-// secret weapon (Oli): typing CHICKEN DEFENCE also unlocks the Clucker: 3 eggs in a row, 5 damage each, 12 shots a second
-GUNS.clucker={name:'The Clucker',dmg:5,cool:1/12,speed:680,size:1,shots:3,egg:1,info:'3 eggs in a row, 5 damage each',locked:()=>!STATS.chicken,lockMsg:'Secret!'};
+// secret weapon (Oli): typing CHICKEN DEFENCE also unlocks the Clucker: 3 eggs in a row, 5 damage each, 0.8s cooldown
+GUNS.clucker={name:'The Clucker',dmg:5,cool:.8,speed:680,size:1,shots:3,egg:1,info:'3 eggs in a row, 5 damage each',locked:()=>!STATS.chicken,lockMsg:'Secret!'};
 // reward for gold on every badge (with Goldie): 3 flaming arrows, 10 damage each, Big Gun cooldown
 GUNS.wildfire={name:'Wildfire Bow',dmg:10,cool:.55,speed:640,size:1,shots:3,fireArrow:1,info:'3 flaming arrows, 10 damage each, long cooldown',locked:()=>Object.keys(BADGE_GOLD).some(k=>(STATS[k]||0)<BADGE_GOLD[k]),lockMsg:'Get gold on every badge'};
 // the two brothers drawn by the Moshi & Maali skin (not pickable on their own)
@@ -307,7 +307,7 @@ const RARITY={common:['Common','#c9ccd1'],rare:['Rare','#8ec5ff'],epic:['Epic','
 const GUN_RARITY={blaster:'common',scatter:'common',cannon:'common',awpaw:'rare',spear:'rare',minigun:'epic',dynamite:'epic',wildfire:'legendary',clucker:'secret'};
 const SKIN_RARITY={ginger:'common',black:'common',calico:'common',white:'common',grape:'rare',ninja:'rare',sandy:'rare',kingcat:'epic',cardboard:'epic',goldie:'legendary',oreo:'special',tabby:'special',moshimaali:'special',vespersaffy:'special',chicken:'secret'};
 // weapon stats for the picker: damage per bullet and bullets per second, plus each weapon's special ability
-const ABILITY={blaster:'Original, Simple, Effective.',scatter:'Fires 3 bullets in a spread',cannon:'Big bullets with big knockback',minigun:'Sprays bullets, tiny knockback',dynamite:'Explodes like a TNT blob, hurting every blob nearby',awpaw:'Tiny bullet, so aim carefully',spear:'Does 35 damage to armour blobs and bypasses shield blob shields',wildfire:'3 flaming arrows in a spread',clucker:'Lays 3 eggs in a row, super fast'};
+const ABILITY={blaster:'Original, Simple, Effective.',scatter:'Fires 3 bullets in a spread',cannon:'Big bullets with big knockback',minigun:'Sprays bullets, tiny knockback',dynamite:'Explodes like a TNT blob, hurting every blob nearby',awpaw:'Tiny bullet, so aim carefully',spear:'Does 35 damage to armour blobs and bypasses shield blob shields',wildfire:'3 flaming arrows in a spread',clucker:'Lays 3 eggs in a row'};
 const MAX_DMG=40,MAX_BPS=20;
 function statBars(G){
   const dmg=G.dyn?TNT_DMG:G.dmg,bps=G.shots/G.cool,bar=(lbl,v,max,txt,c)=>'<span class="stat"><em>'+lbl+'</em><span class="track"><span style="width:'+Math.min(100,v/max*100)+'%;background:'+c+'"></span></span><em>'+txt+'</em></span>';
@@ -386,7 +386,8 @@ const UPDATES=[
   ["p","Choose weapon now scrolls left to the armoury."],
   ["p","Axe blobs now carry real axes instead of scythes."],
   ["p","Axes now look like orange splitting axes."],
-  ["m","A secret weapon has appeared... the same code might work twice."]];
+  ["m","A secret weapon has appeared... the same code might work twice."],
+  ["p","The secret weapon now has a longer cooldown."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}

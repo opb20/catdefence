@@ -62,8 +62,8 @@ GUNS = {
     # reward for gold on every badge (with Goldie): 3 flaming arrows, 10 damage each, Big Gun cooldown
     "wildfire": dict(name="Wildfire Bow", dmg=10, cool=.55, speed=640, size=1, shots=3, fire_arrow=True,
                      info="3 flaming arrows, 10 damage each, long cooldown", unlock="allgold", lock_msg="Get gold on every badge"),
-    # secret weapon (Oli): typing CHICKEN DEFENCE also unlocks the Clucker: 3 eggs in a row, 5 damage each, 12 shots a second
-    "clucker": dict(name="The Clucker", dmg=5, cool=1 / 12, speed=680, size=1, shots=3, egg=True,
+    # secret weapon (Oli): typing CHICKEN DEFENCE also unlocks the Clucker: 3 eggs in a row, 5 damage each, 0.8s cooldown
+    "clucker": dict(name="The Clucker", dmg=5, cool=.8, speed=680, size=1, shots=3, egg=True,
                     info="3 eggs in a row, 5 damage each", unlock="chicken", lock_msg="Secret!"),
 }
 MINIGUN = GUNS["minigun"]
@@ -139,6 +139,7 @@ UPDATES = [
     ("p", "Axe blobs now carry real axes instead of scythes."),
     ("p", "Axes now look like orange splitting axes."),
     ("m", "A secret weapon has appeared... the same code might work twice."),
+    ("p", "The secret weapon now has a longer cooldown."),
 ]
 
 
@@ -162,7 +163,7 @@ ABILITY = {"blaster": "Original, Simple, Effective.", "scatter": "Fires 3 bullet
            "cannon": "Big bullets with big knockback", "minigun": "Sprays bullets, tiny knockback",
            "dynamite": "Explodes like a TNT blob, hurting every blob nearby", "awpaw": "Tiny bullet, so aim carefully",
            "spear": "Does 35 damage to armour blobs and bypasses shield blob shields", "wildfire": "3 flaming arrows in a spread",
-           "clucker": "Lays 3 eggs in a row, super fast"}
+           "clucker": "Lays 3 eggs in a row"}
 MAX_DMG, MAX_BPS = 40, 20
 
 # weapon rarities (Oli): the card background shows the rarity colour
