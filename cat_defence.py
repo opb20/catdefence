@@ -133,6 +133,7 @@ UPDATES = [
     ("p", "Update log keeps secret codes secret."),
     ("m", "New rooms in the castle! The update log is on a notice board, badges sit on a trophy shelf, weapons on wall shelves and cats in a cushion fort."),
     ("p", "Choose weapon now scrolls left to the armoury."),
+    ("p", "Axe blobs now carry real axes instead of scythes."),
 ]
 
 
@@ -1412,10 +1413,16 @@ class Game:
         kind = b["kind"]
         if kind in ("axe", "armour", "king", "backup"):
             p.rotate(sw)
-            p.rect(-4, -44, 7, 54, "#7a4a24")
-            blade = p.quad((-2, -44), (-30, -48), (-28, -22), 6) + p.quad((-28, -22), (-14, -30), (-2, -26), 6)
-            p.poly(blade, "#c9d1db")
-            p.stroke(blade, "#8b95a3", 2, True)
+            # a proper axe (Oli): straight handle, wedge-shaped head with a curved cutting edge
+            p.rect(-4, -50, 7, 60, "#7a4a24")
+            p.rect(-4, 4, 7, 3, "#5a3418")
+            p.rect(-4, -2, 7, 2, "#5a3418")
+            p.rect(3, -44, 6, 12, "#8b95a3")
+            head = [(-2, -44), (-14, -47), (-24, -56)] + p.quad((-24, -56), (-34, -38), (-24, -18), 8) + [(-14, -29), (-2, -32)]
+            p.poly(head, "#b7c0cc")
+            p.stroke(head, "#6b7480", 2, True)
+            p.stroke(p.quad((-23, -53), (-31, -38), (-23, -21), 8), "#eef3f8", 3)
+            p.rect(-4, -46, 8, 16, "#8b95a3")
         elif kind in ("sword", "shield"):
             p.rotate(sw - .5)
             blade = [(-4, -8), (-4, -58), (0, -66), (4, -58), (4, -8)]
