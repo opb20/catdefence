@@ -127,6 +127,7 @@ UPDATES = [
     ("p", "Cat Defence now fits a phone held sideways, with Up and Down on the left and Fire on the right."),
     ("p", "Buttons can no longer be highlighted on a phone."),
     ("m", "New secret special cat: Nugget the chicken. Type the secret code on the home screen to unlock it."),
+    ("p", "New red Secret rarity. Nugget is Secret and shows only a question mark until you find the code."),
 ]
 
 
@@ -154,12 +155,13 @@ MAX_DMG, MAX_BPS = 40, 20
 
 # weapon rarities (Oli): the card background shows the rarity colour
 RARITY = {"common": ("Common", "#c9ccd1"), "rare": ("Rare", "#8ec5ff"), "epic": ("Epic", "#c9a2f2"),
-          "legendary": ("Legendary", "#f5c84a"), "special": ("Special", "#8fdc8a")}
+          "legendary": ("Legendary", "#f5c84a"), "special": ("Special", "#8fdc8a"),
+          "secret": ("Secret", "#ff6b6b")}
 GUN_RARITY = {"blaster": "common", "scatter": "common", "cannon": "common", "awpaw": "rare", "spear": "rare",
               "minigun": "epic", "dynamite": "epic", "wildfire": "legendary"}
 SKIN_RARITY = {"ginger": "common", "black": "common", "calico": "common", "white": "common", "grape": "rare",
                "ninja": "rare", "sandy": "rare", "kingcat": "epic", "cardboard": "epic", "goldie": "legendary",
-               "oreo": "special", "tabby": "special", "moshimaali": "special", "vespersaffy": "special", "chicken": "special"}
+               "oreo": "special", "tabby": "special", "moshimaali": "special", "vespersaffy": "special", "chicken": "secret"}
 
 # the two brothers drawn by the Moshi & Maali skin (not pickable on their own)
 DUO_SKINS = {
@@ -1541,15 +1543,15 @@ class Game:
         self.dim()
         p = self.p
         self.title(title, 64)
-        order = ("common", "special", "rare", "epic", "legendary")
+        order = ("common", "special", "rare", "epic", "legendary", "secret")
         rm = GUN_RARITY if key == "gun" else SKIN_RARITY
         ids = sorted(items, key=lambda i: order.index(rm.get(i, "common")))
         gap = 10
         slots = []
         if key == "skin":
             # cat picker has 2 sections (Oli): Normal Cats and Special Cats, side by side
-            groups = [("Normal Cats", [i for i in ids if rm.get(i) != "special"], 5),
-                      ("Special Cats", [i for i in ids if rm.get(i) == "special"], 3)]
+            groups = [("Normal Cats", [i for i in ids if rm.get(i) not in ("special", "secret")], 5),
+                      ("Special Cats", [i for i in ids if rm.get(i) in ("special", "secret")], 3)]
             widths = [gc * card_w + (gc - 1) * gap for _, _, gc in groups]
             sx = (W - sum(widths) - 40) / 2
             for (gname, gids, gc), gw in zip(groups, widths):
@@ -1587,6 +1589,11 @@ class Game:
                     p.text("New weapon!", x + card_w / 2, y + card_h - 44, 15, INK, "center")
                 bw = min(120, card_w - 20)
                 self.button("Unlock", x + (card_w - bw) / 2, y + card_h - 36, bw, 30, lambda k=key, v=iid: self.start_reveal(k, v), True, small=True)
+                continue
+            if lk and rm.get(iid) == "secret":  # secret cats (Oli): only a question mark, no silhouette or name
+                p.rrect(x + 6, y + 6, p.font(11).size("SECRET")[0] + 14, 17, 8, INK)
+                p.text("SECRET", x + 13, y + 19, 11, CREAM)
+                p.text("?", x + card_w / 2, y + card_h / 2 + 26, 72, "#7a1010", "center", True)
                 continue
             # preview of the cat holding this gun / this cat holding your gun
             p.save()

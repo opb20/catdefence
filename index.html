@@ -56,7 +56,7 @@ canvas{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 10px
 .logKey{font:700 13px Nunito,sans-serif;margin:0}
 #mReset{position:absolute;top:12px;right:28px;font-size:15px;min-height:44px;padding:0 18px}
 #rYes{background:#e8453c;color:#fff}
-.opt.locked{opacity:.6;cursor:not-allowed}.opt.locked canvas{filter:brightness(0) opacity(.45)}
+.opt.locked{opacity:.6;cursor:not-allowed}.opt.secret{opacity:1}.qmark{font:400 64px/1 "Luckiest Guy",sans-serif;color:#7a1010;margin:14px 0 18px;text-shadow:0 3px 0 #fff6}.opt.locked canvas{filter:brightness(0) opacity(.45)}
 .opt[aria-pressed=true]{border-color:#fff;background:#ffd99a;box-shadow:0 0 0 3px var(--acc)}
 button{font:800 18px Nunito,sans-serif;min-height:48px;padding:0 26px;border:0;border-radius:999px;background:var(--acc);color:#3a1d10;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -286,9 +286,9 @@ function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
   const f=document.getElementById(id).querySelector('[aria-pressed=true],button');f?.focus();
 }
 // weapon rarities (Oli): the card background shows the rarity colour
-const RARITY={common:['Common','#c9ccd1'],rare:['Rare','#8ec5ff'],epic:['Epic','#c9a2f2'],legendary:['Legendary','#f5c84a'],special:['Special','#8fdc8a']};
+const RARITY={common:['Common','#c9ccd1'],rare:['Rare','#8ec5ff'],epic:['Epic','#c9a2f2'],legendary:['Legendary','#f5c84a'],special:['Special','#8fdc8a'],secret:['Secret','#ff6b6b']};
 const GUN_RARITY={blaster:'common',scatter:'common',cannon:'common',awpaw:'rare',spear:'rare',minigun:'epic',dynamite:'epic',wildfire:'legendary'};
-const SKIN_RARITY={ginger:'common',black:'common',calico:'common',white:'common',grape:'rare',ninja:'rare',sandy:'rare',kingcat:'epic',cardboard:'epic',goldie:'legendary',oreo:'special',tabby:'special',moshimaali:'special',vespersaffy:'special',chicken:'special'};
+const SKIN_RARITY={ginger:'common',black:'common',calico:'common',white:'common',grape:'rare',ninja:'rare',sandy:'rare',kingcat:'epic',cardboard:'epic',goldie:'legendary',oreo:'special',tabby:'special',moshimaali:'special',vespersaffy:'special',chicken:'secret'};
 // weapon stats for the picker: damage per bullet and bullets per second, plus each weapon's special ability
 const ABILITY={blaster:'Original, Simple, Effective.',scatter:'Fires 3 bullets in a spread',cannon:'Big bullets with big knockback',minigun:'Sprays bullets, tiny knockback',dynamite:'Explodes like a TNT blob, hurting every blob nearby',awpaw:'Tiny bullet, so aim carefully',spear:'Does 35 damage to armour blobs and bypasses shield blob shields',wildfire:'3 flaming arrows in a spread'};
 const MAX_DMG=40,MAX_BPS=20;
@@ -360,7 +360,8 @@ const UPDATES=[
   ["p","Menus and cat pictures are now the same size on a phone as on a laptop."],
   ["p","Cat Defence now fits a phone held sideways, with Up and Down on the left and Fire on the right."],
   ["p","Buttons can no longer be highlighted on a phone."],
-  ["m","New secret special cat: Nugget the chicken. Type the secret code on the home screen to unlock it."]];
+  ["m","New secret special cat: Nugget the chicken. Type the secret code on the home screen to unlock it."],
+  ["p","New red Secret rarity. Nugget is Secret and shows only a question mark until you find the code."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -369,17 +370,19 @@ function renderLog(){
 }
 function renderOpts(box,list,key){
   const el=document.getElementById(box);
-  const RO=['common','special','rare','epic','legendary'],RM=key==='gun'?GUN_RARITY:SKIN_RARITY;
+  const RO=['common','special','rare','epic','legendary','secret'],RM=key==='gun'?GUN_RARITY:SKIN_RARITY;
   const sorted=Object.entries(list).sort((a,b)=>RO.indexOf(RM[a[0]])-RO.indexOf(RM[b[0]])),card=([id,o])=>{const lk=o.locked&&o.locked();
     const ra=RARITY[(key==='gun'?GUN_RARITY:SKIN_RARITY)[id]];
+    // secret cats (Oli) show only a question mark until you find the code: no silhouette, no name
+    if(lk&&RM[id]==='secret')return '<button class="opt locked secret" data-id="'+id+'" disabled style="background:'+ra[1]+'"><i class="rar">'+ra[0]+'</i><span class="qmark">?</span></button>';
     if(isNew(key,id,o))return '<div class="opt newone" data-id="'+id+'"'+(ra?' style="background:'+ra[1]+'"':'')+'>'+(ra?'<i class="rar">'+ra[0]+'</i>':'')+'<canvas width="170" height="120"></canvas><b>New '+(key==='gun'?'weapon':'cat')+'!</b><button class="unlockBtn" data-id="'+id+'">Unlock</button></div>';
     return '<button class="opt'+(lk?' locked':'')+'" data-id="'+id+'" aria-pressed="'+(SEL[key]===id)+'"'+(lk?' disabled':'')+(ra?' style="background:'+ra[1]+'"':'')+'>'+(ra?'<i class="rar">'+ra[0]+'</i>':'')+'<canvas width="170" height="120"></canvas><b>'+(lk?'🔒 ':'')+o.name+'</b>'+(key==='gun'?statBars(o)+'<small><u>Description</u><br>'+(lk?(o.lockMsg||''):ABILITY[id]||'')+'</small>':'<small>'+(lk?(o.lockMsg||'Beat King blob to unlock'):o.info||'')+'</small>')+'</button>'};
   // cat picker has 2 sections (Oli): Normal cats and Special cats
   const sect=(t,l)=>'<div class="sect"><h3>'+t+'</h3><div class="opts">'+l.map(card).join('')+'</div></div>';
-  el.innerHTML=key==='skin'?sect('Normal Cats',sorted.filter(e=>RM[e[0]]!=='special'))+sect('Special Cats',sorted.filter(e=>RM[e[0]]==='special')):sorted.map(card).join('');
+  el.innerHTML=key==='skin'?sect('Normal Cats',sorted.filter(e=>!['special','secret'].includes(RM[e[0]])))+sect('Special Cats',sorted.filter(e=>['special','secret'].includes(RM[e[0]]))):sorted.map(card).join('');
   for(const b of el.querySelectorAll('.opt')){
     const id=b.dataset.id;
-    preview(b.querySelector('canvas'),key==='skin'?id:SEL.skin,key==='gun'?id:SEL.gun);
+    if(b.querySelector('canvas'))preview(b.querySelector('canvas'),key==='skin'?id:SEL.skin,key==='gun'?id:SEL.gun);
     if(b.classList.contains('newone')){b.querySelector('.unlockBtn').addEventListener('click',()=>reveal(key,id));continue}
     b.addEventListener('click',()=>{SEL[key]=id;store.set('catdef-'+key,id);for(const o of el.querySelectorAll('.opt'))o.setAttribute('aria-pressed',o===b)});
   }
