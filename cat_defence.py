@@ -132,6 +132,7 @@ UPDATES = [
     ("p", "A secret code has changed... what does it do now?"),
     ("p", "Update log keeps secret codes secret."),
     ("m", "New rooms in the castle! The update log is on a notice board, badges sit on a trophy shelf, weapons on wall shelves and cats in a cushion fort."),
+    ("p", "Choose weapon now scrolls left to the armoury."),
 ]
 
 
@@ -858,8 +859,8 @@ class Game:
             p.rrect(a, b, w, h, w / 2, "#4f8a3c")
         p.restore()
 
-    # ---- rooms inside the castle (Oli): weapons to the right, trophy shelf below, cushion fort above, notice board for the log ----
-    ROOM_POS = {"hq": (0, 0), "weapons": (W, 0), "badges": (0, H), "cats": (0, -H)}
+    # ---- rooms inside the castle (Oli): weapons to the left, trophy shelf below, cushion fort above, notice board for the log ----
+    ROOM_POS = {"hq": (0, 0), "weapons": (-W, 0), "badges": (0, H), "cats": (0, -H)}
     ROOM_OF = {"gun": "weapons", "badges": "badges", "skin": "cats"}
 
     @staticmethod
@@ -1077,8 +1078,8 @@ class Game:
             self.field.blit(desert, (W + WALL - cam - cx0, -cy0))
         else:
             self.field.blit(self.inside_img, (-cx0, -cy0))
-            if cx0 > 0:
-                self.field.blit(self.weapon_img, (W - cx0, -cy0))
+            if cx0 < 0:
+                self.field.blit(self.weapon_img, (-W - cx0, -cy0))
         if cy0 > 0:
             self.field.blit(self.trophy_img, (-cx0, H - cy0))
         if cy0 < 0:

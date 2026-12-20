@@ -380,7 +380,8 @@ const UPDATES=[
   ["p","Update log no longer gives away secrets."],
   ["p","A secret code has changed... what does it do now?"],
   ["p","Update log keeps secret codes secret."],
-  ["m","New rooms in the castle! The update log is on a notice board, badges sit on a trophy shelf, weapons on wall shelves and cats in a cushion fort."]];
+  ["m","New rooms in the castle! The update log is on a notice board, badges sit on a trophy shelf, weapons on wall shelves and cats in a cushion fort."],
+  ["p","Choose weapon now scrolls left to the armoury."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -709,8 +710,8 @@ function inside(){
   g.fillStyle='#ffe9b022';g.beginPath();g.moveTo(W,H/2-110);g.lineTo(W,H-120);g.lineTo(W-120,H-120);g.closePath();g.fill();
   g.fillStyle='#3a1d10';g.font='400 22px "Luckiest Guy",sans-serif';g.fillStyle='#8a5a2b';g.beginPath();g.roundRect(830,166,108,34,6);g.fill();g.fillStyle='#ffd23f';g.fillText('CAT HQ',846,192);
 }
-// ---- rooms inside the castle (Oli): weapons to the right, trophy shelf below, cushion fort above, notice board for the log ----
-let ROOM='hq',BOARD=-1;const CAM={x:0,y:0,t:0},ROOM_POS={hq:[0,0],weapons:[W,0],badges:[0,H],cats:[0,-H]},ROOM_OF={pGun:'weapons',pBadges:'badges',pSkin:'cats'};
+// ---- rooms inside the castle (Oli): weapons to the left, trophy shelf below, cushion fort above, notice board for the log ----
+let ROOM='hq',BOARD=-1;const CAM={x:0,y:0,t:0},ROOM_POS={hq:[0,0],weapons:[-W,0],badges:[0,H],cats:[0,-H]},ROOM_OF={pGun:'weapons',pBadges:'badges',pSkin:'cats'};
 function cbWall(a,b){const w=g.createLinearGradient(0,0,0,H);w.addColorStop(0,a);w.addColorStop(1,b);g.fillStyle=w;g.fillRect(0,0,W,H);
   g.strokeStyle='#a8743c44';g.lineWidth=2;for(let x=8;x<W;x+=14){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}}
 function weaponRoom(){
@@ -1137,8 +1138,8 @@ function draw(){
     g.save();g.translate(-cam-CAM.x,-CAM.y);inside();
     if(CAM.y<0||ROOM==='cats'){g.save();g.translate(0,-H);cushionFort();g.restore()}
     if(CAM.y>0||ROOM==='badges'){g.save();g.translate(0,H);trophyRoom();g.restore()}
-    if(PAN<0&&(CAM.x>0||ROOM==='weapons')){g.translate(W,0);weaponRoom()}
-    else{g.translate(W,0);castleWall();g.translate(WALL,0);scene()}
+    if(CAM.x<0||ROOM==='weapons'){g.save();g.translate(-W,0);weaponRoom();g.restore()}
+    g.translate(W,0);castleWall();g.translate(WALL,0);scene();
     g.restore();
     // the cat hops from its cushion out to its spot by the wall
     const sx=INSIDE_CAT.x+(CASTLE+38-INSIDE_CAT.x)*e+(e>0&&e<1?0:0),sy=INSIDE_CAT.y+(H/2-INSIDE_CAT.y)*e-(PAN>0?Math.abs(Math.sin(p*Math.PI*7))*14*(1-e*e):0);
