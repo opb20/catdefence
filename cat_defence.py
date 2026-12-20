@@ -62,6 +62,9 @@ GUNS = {
     # reward for gold on every badge (with Goldie): 3 flaming arrows, 10 damage each, Big Gun cooldown
     "wildfire": dict(name="Wildfire Bow", dmg=10, cool=.55, speed=640, size=1, shots=3, fire_arrow=True,
                      info="3 flaming arrows, 10 damage each, long cooldown", unlock="allgold", lock_msg="Get gold on every badge"),
+    # secret weapon (Oli): typing CHICKEN DEFENCE also unlocks the Clucker: 3 eggs in a row, 5 damage each, 12 shots a second
+    "clucker": dict(name="The Clucker", dmg=5, cool=1 / 12, speed=680, size=1, shots=3, egg=True,
+                    info="3 eggs in a row, 5 damage each", unlock="chicken", lock_msg="Secret!"),
 }
 MINIGUN = GUNS["minigun"]
 
@@ -135,6 +138,7 @@ UPDATES = [
     ("p", "Choose weapon now scrolls left to the armoury."),
     ("p", "Axe blobs now carry real axes instead of scythes."),
     ("p", "Axes now look like orange splitting axes."),
+    ("m", "A secret weapon has appeared... the same code might work twice."),
 ]
 
 
@@ -157,7 +161,8 @@ def versions():
 ABILITY = {"blaster": "Original, Simple, Effective.", "scatter": "Fires 3 bullets in a spread",
            "cannon": "Big bullets with big knockback", "minigun": "Sprays bullets, tiny knockback",
            "dynamite": "Explodes like a TNT blob, hurting every blob nearby", "awpaw": "Tiny bullet, so aim carefully",
-           "spear": "Does 35 damage to armour blobs and bypasses shield blob shields", "wildfire": "3 flaming arrows in a spread"}
+           "spear": "Does 35 damage to armour blobs and bypasses shield blob shields", "wildfire": "3 flaming arrows in a spread",
+           "clucker": "Lays 3 eggs in a row, super fast"}
 MAX_DMG, MAX_BPS = 40, 20
 
 # weapon rarities (Oli): the card background shows the rarity colour
@@ -165,7 +170,7 @@ RARITY = {"common": ("Common", "#c9ccd1"), "rare": ("Rare", "#8ec5ff"), "epic": 
           "legendary": ("Legendary", "#f5c84a"), "special": ("Special", "#8fdc8a"),
           "secret": ("Secret", "#ff6b6b")}
 GUN_RARITY = {"blaster": "common", "scatter": "common", "cannon": "common", "awpaw": "rare", "spear": "rare",
-              "minigun": "epic", "dynamite": "epic", "wildfire": "legendary"}
+              "minigun": "epic", "dynamite": "epic", "wildfire": "legendary", "clucker": "secret"}
 SKIN_RARITY = {"ginger": "common", "black": "common", "calico": "common", "white": "common", "grape": "rare",
                "ninja": "rare", "sandy": "rare", "kingcat": "epic", "cardboard": "epic", "goldie": "legendary",
                "oreo": "special", "tabby": "special", "moshimaali": "special", "vespersaffy": "special", "chicken": "secret"}
@@ -638,9 +643,9 @@ class Game:
         if not S or S["mode"] != "play" or S["cool"] > 0 or S["stun"] > 0:
             return
         G = self.gun_now()
-        spread = (-.17, 0, .17) if G["shots"] > 1 else (0,)
-        for a in spread:
-            S["fires"].append(dict(x=CASTLE + 96, y=S["cat_y"] - 6, size=G["size"], vx=G["speed"] * math.cos(a),
+        spread = (0, 0, 0) if G.get("egg") else (-.17, 0, .17) if G["shots"] > 1 else (0,)
+        for i, a in enumerate(spread):  # the Clucker's eggs fly one behind the other
+            S["fires"].append(dict(x=CASTLE + 96 - (i * 20 if G.get("egg") else 0), egg=G.get("egg", False), y=S["cat_y"] - 6, size=G["size"], vx=G["speed"] * math.cos(a),
                                    vy=G["speed"] * math.sin(a), dyn=G.get("dyn", False), snipe=G.get("snipe", False), spear=G.get("spear", False), fire_arrow=G.get("fire_arrow", False),
                                    hit_r=G.get("hit_r", 12), mini=G is MINIGUN, hit=False))
         if G is MINIGUN:  # an empty shell pops out for every bullet, gone after 0.25s
@@ -1343,6 +1348,15 @@ class Game:
             p.rrect(48, 1, 20, 9, 2, "#d62828")
             p.line(68, 5, 74, 0, INK, 2)
             p.circle(75, -1, 3, "#ffe14a" if math.sin(t * 40) > 0 else "#ff7a1a")
+        elif gun == "clucker":  # yellow chicken-shaped blaster, red comb, orange beak muzzle
+            p.ellipse(36, 4, 24, 11, "#f5c518")
+            p.ellipse(30, 7, 11, 6, "#e0a800", -.2)
+            for cx, r in ((40, 4), (46, 5), (52, 4)):
+                p.circle(cx, -7, r, "#e8303a")
+            p.poly([(58, -2), (72, 4), (58, 10)], "#ff8a1f")
+            p.circle(52, 0, 2, "#111111")
+            p.ellipse(57, 13, 3, 4, "#e8303a")
+            p.rect(20, 12, 9, 14, "#2c3038")
         elif gun == "scatter":
             p.rect(14, 0, 36, 12, "#7a4a24")
             p.poly([(46, 1), (72, -9), (72, 21), (46, 11)], "#8b95a3")
@@ -1366,6 +1380,11 @@ class Game:
             p.rect(-4, -5, 3, 10, INK)
             p.line(14, 0, 20, -4, INK, 2)
             p.circle(21, -5, 3.5, "#ffe14a" if math.sin(t * 40) > 0 else "#ff7a1a")
+        elif f.get("egg"):
+            p.rotate(t * 10 + f["y"])
+            p.ellipse(0, 0, 9, 7, "#d9ccb0")
+            p.ellipse(0, 0, 8, 6, "#fdf6e3")
+            p.ellipse(-2, -2, 3, 1.6, "#ffffff")
         elif f.get("fire_arrow"):
             p.rotate(math.atan2(f["vy"], f["vx"]))
             fl = math.sin(t * 30 + f["y"]) * 3
@@ -1940,7 +1959,7 @@ class Game:
             elif self.screen == "home":
                 self.draw_home()
             elif self.screen == "gun":
-                self.draw_picker("Pick your weapon", GUNS, "gun", 220, 192, 4)
+                self.draw_picker("Pick your weapon", GUNS, "gun", 178, 192, 5)
             elif self.screen == "skin":
                 self.draw_picker("Pick your cat", SKINS, "skin", 104, 120, 7)
             elif self.screen in ("badges", "pbadges"):
