@@ -125,6 +125,7 @@ UPDATES = [
     ("p", "Pick your cat now has 2 sections: Normal Cats and Special Cats."),
     ("p", "Menus and cat pictures are now the same size on a phone as on a laptop."),
     ("p", "Cat Defence now fits a phone held sideways, with Up and Down on the left and Fire on the right."),
+    ("p", "Buttons can no longer be highlighted on a phone."),
 ]
 
 
