@@ -24,7 +24,7 @@ canvas{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 10px
 #over{overflow:auto;padding:16px 0;justify-content:safe center}
 #revealTitle .rar{font:800 14px Nunito,sans-serif;text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:2px 10px}
 #revealCv{width:min(520px,90%);height:auto;box-shadow:none;background:transparent}.opt.newone{cursor:default}.opt.newone canvas{filter:brightness(0) opacity(.85)}.unlockBtn{margin-top:4px;min-height:0;padding:4px 18px;font-size:15px;animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.08)}}#pGun .opts{gap:8px}.stat{display:flex;align-items:center;gap:4px;width:100%;font:700 10px Nunito,sans-serif}.stat em{font-style:normal;white-space:nowrap}.stat em:first-child{width:50px;text-align:left}.stat em:last-child{width:28px;text-align:right}.track{flex:1;height:7px;background:#0002;border-radius:4px;overflow:hidden}.track span{display:block;height:100%;border-radius:4px}#pGun .opt small u{text-decoration:none;font-weight:800;font-size:10px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}#pGun .opt canvas{width:84px!important}#pGun h2{font-size:clamp(28px,4.5vw,40px)}#pGun{gap:10px}.opt .rar{font:800 11px Nunito,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.06em;background:#3a1d10;color:#fff4e0;border-radius:999px;padding:0 8px;align-self:flex-start}#pGun .opt{width:140px;padding:4px 4px 6px}#pGun .opt canvas{width:120px}#pGun .opt small{font-size:11px;line-height:1.25}
-#pSkin .opts{gap:8px}#pSkin .opt{width:116px;padding:4px 4px 6px}#pSkin .opt canvas{width:100px}#pSkin .opt small{font-size:11px;line-height:1.25}#pSkin h2,#pBadges h2{font-size:clamp(30px,5vw,44px)}
+#pSkin .opts{gap:8px;padding:0}.sects{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:center;align-items:flex-start;padding:0 12px}.sect{display:flex;flex-direction:column;gap:6px;background:#3a1d1055;border-radius:16px;padding:6px 10px 10px}.sect h3{margin:0;font:400 22px "Luckiest Guy",sans-serif;color:#ffd23f;text-align:center;letter-spacing:.03em}.sect:first-child .opts{max-width:612px}.sect:last-child .opts{max-width:240px}#pSkin .opt{width:116px;padding:4px 4px 6px}#pSkin .opt canvas{width:100px}#pSkin .opt small{font-size:11px;line-height:1.25}#pSkin h2,#pBadges h2{font-size:clamp(30px,5vw,44px)}
 .panel{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
 .panel[hidden]{display:none}
 .menu{display:flex;flex-direction:column;gap:12px;width:min(260px,80%)}
@@ -91,7 +91,7 @@ kbd{display:inline-block;min-width:30px;padding:2px 8px;border-radius:6px;backgr
     </div>
     <div class="panel" id="pSkin" hidden>
       <h2>Pick your cat</h2>
-      <div class="opts" id="skinOpts"></div>
+      <div class="sects" id="skinOpts"></div>
       <button class="back ghost">Back</button>
     </div>
     <div class="panel" id="pReveal" hidden>
@@ -329,7 +329,8 @@ const UPDATES=[
   ["p","Spear now bypasses shield blob shields."],
   ["p","Flame Gun description: Original, Simple, Effective."],
   ["m","Update log added to the home screen."],
-  ["p","Version numbers now have 3 parts, like 2.8.9, so lots of small updates never jump to the next big number."]];
+  ["p","Version numbers now have 3 parts, like 2.8.9, so lots of small updates never jump to the next big number."],
+  ["p","Pick your cat now has 2 sections: Normal Cats and Special Cats."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -339,10 +340,13 @@ function renderLog(){
 function renderOpts(box,list,key){
   const el=document.getElementById(box);
   const RO=['common','special','rare','epic','legendary'],RM=key==='gun'?GUN_RARITY:SKIN_RARITY;
-  el.innerHTML=Object.entries(list).sort((a,b)=>RO.indexOf(RM[a[0]])-RO.indexOf(RM[b[0]])).map(([id,o])=>{const lk=o.locked&&o.locked();
+  const sorted=Object.entries(list).sort((a,b)=>RO.indexOf(RM[a[0]])-RO.indexOf(RM[b[0]])),card=([id,o])=>{const lk=o.locked&&o.locked();
     const ra=RARITY[(key==='gun'?GUN_RARITY:SKIN_RARITY)[id]];
     if(isNew(key,id,o))return '<div class="opt newone" data-id="'+id+'"'+(ra?' style="background:'+ra[1]+'"':'')+'>'+(ra?'<i class="rar">'+ra[0]+'</i>':'')+'<canvas width="170" height="120"></canvas><b>New '+(key==='gun'?'weapon':'cat')+'!</b><button class="unlockBtn" data-id="'+id+'">Unlock</button></div>';
-    return '<button class="opt'+(lk?' locked':'')+'" data-id="'+id+'" aria-pressed="'+(SEL[key]===id)+'"'+(lk?' disabled':'')+(ra?' style="background:'+ra[1]+'"':'')+'>'+(ra?'<i class="rar">'+ra[0]+'</i>':'')+'<canvas width="170" height="120"></canvas><b>'+(lk?'🔒 ':'')+o.name+'</b>'+(key==='gun'?statBars(o)+'<small><u>Description</u><br>'+(lk?(o.lockMsg||''):ABILITY[id]||'')+'</small>':'<small>'+(lk?(o.lockMsg||'Beat King blob to unlock'):o.info||'')+'</small>')+'</button>'}).join('');
+    return '<button class="opt'+(lk?' locked':'')+'" data-id="'+id+'" aria-pressed="'+(SEL[key]===id)+'"'+(lk?' disabled':'')+(ra?' style="background:'+ra[1]+'"':'')+'>'+(ra?'<i class="rar">'+ra[0]+'</i>':'')+'<canvas width="170" height="120"></canvas><b>'+(lk?'🔒 ':'')+o.name+'</b>'+(key==='gun'?statBars(o)+'<small><u>Description</u><br>'+(lk?(o.lockMsg||''):ABILITY[id]||'')+'</small>':'<small>'+(lk?(o.lockMsg||'Beat King blob to unlock'):o.info||'')+'</small>')+'</button>'};
+  // cat picker has 2 sections (Oli): Normal cats and Special cats
+  const sect=(t,l)=>'<div class="sect"><h3>'+t+'</h3><div class="opts">'+l.map(card).join('')+'</div></div>';
+  el.innerHTML=key==='skin'?sect('Normal Cats',sorted.filter(e=>RM[e[0]]!=='special'))+sect('Special Cats',sorted.filter(e=>RM[e[0]]==='special')):sorted.map(card).join('');
   for(const b of el.querySelectorAll('.opt')){
     const id=b.dataset.id;
     preview(b.querySelector('canvas'),key==='skin'?id:SEL.skin,key==='gun'?id:SEL.gun);

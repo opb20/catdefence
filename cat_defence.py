@@ -122,6 +122,7 @@ UPDATES = [
     ("p", "Flame Gun description: Original, Simple, Effective."),
     ("m", "Update log added to the home screen."),
     ("p", "Version numbers now have 3 parts, like 2.8.9, so lots of small updates never jump to the next big number."),
+    ("p", "Pick your cat now has 2 sections: Normal Cats and Special Cats."),
 ]
 
 
@@ -1514,15 +1515,29 @@ class Game:
         rm = GUN_RARITY if key == "gun" else SKIN_RARITY
         ids = sorted(items, key=lambda i: order.index(rm.get(i, "common")))
         gap = 10
-        rows = (len(ids) + cols - 1) // cols
-        total_w = cols * card_w + (cols - 1) * gap
-        x0, y0 = (W - total_w) / 2, 84
-        for i, iid in enumerate(ids):
+        slots = []
+        if key == "skin":
+            # cat picker has 2 sections (Oli): Normal Cats and Special Cats, side by side
+            groups = [("Normal Cats", [i for i in ids if rm.get(i) != "special"], 5),
+                      ("Special Cats", [i for i in ids if rm.get(i) == "special"], 2)]
+            widths = [gc * card_w + (gc - 1) * gap for _, _, gc in groups]
+            sx = (W - sum(widths) - 40) / 2
+            for (gname, gids, gc), gw in zip(groups, widths):
+                grow = (len(gids) + gc - 1) // gc
+                p.rrect(sx - 8, 80, gw + 16, 34 + grow * (card_h + gap), 14, "#3a1d1055")
+                p.text(gname, sx + gw / 2, 104, 22, "#ffd23f", "center", True)
+                for i, iid in enumerate(gids):
+                    r, c = divmod(i, gc)
+                    slots.append((iid, sx + c * (card_w + gap), 112 + r * (card_h + gap)))
+                sx += gw + 40
+        else:
+            for i, iid in enumerate(ids):
+                r, c = divmod(i, cols)
+                n_in_row = min(cols, len(ids) - r * cols)
+                rx0 = (W - (n_in_row * card_w + (n_in_row - 1) * gap)) / 2
+                slots.append((iid, rx0 + c * (card_w + gap), 84 + r * (card_h + gap)))
+        for iid, x, y in slots:
             item = items[iid]
-            r, c = divmod(i, cols)
-            n_in_row = min(cols, len(ids) - r * cols)
-            rx0 = (W - (n_in_row * card_w + (n_in_row - 1) * gap)) / 2
-            x, y = rx0 + c * (card_w + gap), y0 + r * (card_h + gap)
             lk = self.locked(item)
             chosen = self.save.data[key] == iid
             if chosen:
@@ -1574,7 +1589,7 @@ class Game:
                 for j, ln in enumerate(lines):
                     p.text(ln, x + card_w / 2, y + card_h - 12 - 15 * (len(lines) - 1 - j), 12, INK, "center")
                 self.buttons.append((pygame.Rect(x, y, card_w, card_h), lambda k=key, v=iid: self.choose(k, v)))
-        by = y0 + rows * (card_h + gap) + 6
+        by = max(y for _, _, y in slots) + card_h + gap + 6
         self.button("Back", W / 2 - 70, min(by, H - 54), 140, 44, lambda: self.go("home"))
 
     def draw_gun_stats(self, iid, G, x, y, w, lk):
@@ -1726,7 +1741,7 @@ class Game:
             elif self.screen == "gun":
                 self.draw_picker("Pick your weapon", GUNS, "gun", 220, 192, 4)
             elif self.screen == "skin":
-                self.draw_picker("Pick your cat", SKINS, "skin", 124, 124, 7)
+                self.draw_picker("Pick your cat", SKINS, "skin", 118, 120, 7)
             elif self.screen in ("badges", "pbadges"):
                 self.draw_badges()
             elif self.screen == "end":
