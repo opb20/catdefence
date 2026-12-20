@@ -26,7 +26,7 @@ canvas{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 10px
 #over{inset:auto;top:0;left:16px;width:968px;height:544.5px;transform-origin:0 0}
 #revealTitle .rar{font:800 14px Nunito,sans-serif;text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:2px 10px}
 #revealCv{width:min(520px,90%);height:auto;box-shadow:none;background:transparent}.opt.newone{cursor:default}.opt.newone canvas{filter:brightness(0) opacity(.85)}.unlockBtn{margin-top:4px;min-height:0;padding:4px 18px;font-size:15px;animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.08)}}#pGun .opts{gap:8px}.stat{display:flex;align-items:center;gap:4px;width:100%;font:700 10px Nunito,sans-serif}.stat em{font-style:normal;white-space:nowrap}.stat em:first-child{width:50px;text-align:left}.stat em:last-child{width:28px;text-align:right}.track{flex:1;height:7px;background:#0002;border-radius:4px;overflow:hidden}.track span{display:block;height:100%;border-radius:4px}#pGun .opt small u{text-decoration:none;font-weight:800;font-size:10px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}#pGun .opt canvas{width:84px!important}#pGun h2{font-size:clamp(28px,4.5vw,40px)}#pGun{gap:10px}.opt .rar{font:800 11px Nunito,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.06em;background:#3a1d10;color:#fff4e0;border-radius:999px;padding:0 8px;align-self:flex-start}#pGun .opt{width:140px;padding:4px 4px 6px}#pGun .opt canvas{width:120px}#pGun .opt small{font-size:11px;line-height:1.25}
-#pSkin .opts{gap:8px;padding:0}.sects{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:center;align-items:flex-start;padding:0 12px}.sect{display:flex;flex-direction:column;gap:6px;background:#3a1d1055;border-radius:16px;padding:6px 10px 10px}.sect h3{margin:0;font:400 22px "Luckiest Guy",sans-serif;color:#ffd23f;text-align:center;letter-spacing:.03em}.sect:first-child .opts{max-width:612px}.sect:last-child .opts{max-width:240px}#pSkin .opt{width:116px;padding:4px 4px 6px}#pSkin .opt canvas{width:100px}#pSkin .opt small{font-size:11px;line-height:1.25}#pSkin h2,#pBadges h2{font-size:clamp(30px,5vw,44px)}
+#pSkin .opts{gap:8px;padding:0}.sects{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:center;align-items:flex-start;padding:0 12px}.sect{display:flex;flex-direction:column;gap:6px;background:#3a1d1055;border-radius:16px;padding:6px 10px 10px}.sect h3{margin:0;font:400 22px "Luckiest Guy",sans-serif;color:#ffd23f;text-align:center;letter-spacing:.03em}.sect:first-child .opts{max-width:552px}.sect:last-child .opts{max-width:328px}#pSkin .opt{width:104px;padding:4px 4px 6px}#pSkin .opt canvas{width:92px}#pSkin .opt small{font-size:11px;line-height:1.25}#pSkin h2,#pBadges h2{font-size:clamp(30px,5vw,44px)}
 .panel{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
 .panel[hidden]{display:none}
 .menu{display:flex;flex-direction:column;gap:12px;width:min(260px,80%)}
@@ -187,6 +187,8 @@ const SKINS={
   moshimaali:{name:'Moshi & Maali',duo:['moshi','maali']},
   // Vesper & Saffy: two grey sisters with big ears and collars who share one gun (Vesper sits behind on the left)
   vespersaffy:{name:'Vesper & Saffy',duo:['saffy','vesper']},
+  // Nugget: a chicken who thinks it's a cat (special)
+  chicken:{name:'Nugget',body:'#fbf8f1',tail:'#e6dfd0',belly:'#ffffff',stripe:'#fbf8f1',eye:'#111',whisk:'#0000',chicken:1,locked:()=>!STATS.chicken,lockMsg:'Secret! Type the code on the home screen'},
   oreo:{name:'Oreo',body:'#f7f5f0',tail:'#2a2522',belly:'#ffffff',stripe:'#4a3e35',eye:'#8f9a3c',whisk:'#9a8f80',oreo:1},
   // gold badge rewards
   grape:{name:'Grape',body:'#9b5de5',tail:'#7a3fc4',belly:'#d9b8ff',stripe:'#6a2fb0',eye:'#ffd23f',whisk:'#fff8',king:1},
@@ -286,7 +288,7 @@ function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
 // weapon rarities (Oli): the card background shows the rarity colour
 const RARITY={common:['Common','#c9ccd1'],rare:['Rare','#8ec5ff'],epic:['Epic','#c9a2f2'],legendary:['Legendary','#f5c84a'],special:['Special','#8fdc8a']};
 const GUN_RARITY={blaster:'common',scatter:'common',cannon:'common',awpaw:'rare',spear:'rare',minigun:'epic',dynamite:'epic',wildfire:'legendary'};
-const SKIN_RARITY={ginger:'common',black:'common',calico:'common',white:'common',grape:'rare',ninja:'rare',sandy:'rare',kingcat:'epic',cardboard:'epic',goldie:'legendary',oreo:'special',tabby:'special',moshimaali:'special',vespersaffy:'special'};
+const SKIN_RARITY={ginger:'common',black:'common',calico:'common',white:'common',grape:'rare',ninja:'rare',sandy:'rare',kingcat:'epic',cardboard:'epic',goldie:'legendary',oreo:'special',tabby:'special',moshimaali:'special',vespersaffy:'special',chicken:'special'};
 // weapon stats for the picker: damage per bullet and bullets per second, plus each weapon's special ability
 const ABILITY={blaster:'Original, Simple, Effective.',scatter:'Fires 3 bullets in a spread',cannon:'Big bullets with big knockback',minigun:'Sprays bullets, tiny knockback',dynamite:'Explodes like a TNT blob, hurting every blob nearby',awpaw:'Tiny bullet, so aim carefully',spear:'Does 35 damage to armour blobs and bypasses shield blob shields',wildfire:'3 flaming arrows in a spread'};
 const MAX_DMG=40,MAX_BPS=20;
@@ -357,7 +359,8 @@ const UPDATES=[
   ["p","Pick your cat now has 2 sections: Normal Cats and Special Cats."],
   ["p","Menus and cat pictures are now the same size on a phone as on a laptop."],
   ["p","Cat Defence now fits a phone held sideways, with Up and Down on the left and Fire on the right."],
-  ["p","Buttons can no longer be highlighted on a phone."]];
+  ["p","Buttons can no longer be highlighted on a phone."],
+  ["m","New secret special cat: Nugget the chicken. Type the secret code on the home screen to unlock it."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -448,8 +451,10 @@ addEventListener('keydown',e=>{
   if((e.key==='p'||e.key==='P'||e.key==='Escape')&&!e.repeat&&S&&VIEW==='desert'){if(S.mode==='play')pause();else if(S.mode==='pause')resume()}
   // secret code: type GOLD on the home screen to get every gold badge
   if(!document.getElementById('home').hidden&&!over.hidden&&e.key.length===1){
-    typed=(typed+e.key.toLowerCase()).slice(-4);
-    if(typed==='gold'){typed='';for(const b of BADGES)STATS[b.id]=Math.max(STATS[b.id]||0,b.goals[2]);store.set('catdef-stats',JSON.stringify(STATS));show('pBadges')}
+    typed=(typed+e.key.toLowerCase()).slice(-20);
+    // secret code (Oli): type CHICKEN DEFENCE to unlock Nugget the chicken
+    if(typed.replace(/ /g,'').endsWith('chickendefence')){typed='';STATS.chicken=1;store.set('catdef-stats',JSON.stringify(STATS));show('pSkin')}
+    if(typed.endsWith('gold')){typed='';for(const b of BADGES)STATS[b.id]=Math.max(STATS[b.id]||0,b.goals[2]);store.set('catdef-stats',JSON.stringify(STATS));show('pBadges')}
   }
 });
 let typed='';
@@ -762,6 +767,22 @@ function cat(y,skin=SEL.skin,gun=S?.gun||SEL.gun,up=S?.up,noGun=false,dx=0){
     return}
   const x=CASTLE+38+dx;
   g.save();g.translate(x,y);
+  if(K.chicken){
+    // Nugget the chicken: tail feathers, round white body, red comb and wattle, orange beak and legs
+    g.strokeStyle='#e89a2c';g.lineWidth=3;g.lineCap='round';
+    for(const lx of[-8,8]){g.beginPath();g.moveTo(lx,38);g.lineTo(lx,50);g.moveTo(lx-6,52);g.lineTo(lx,50);g.lineTo(lx+6,52);g.stroke()}
+    const wag=Math.sin(t*4)*3;
+    for(const [a,c] of[[-.9,'#d9d2c4'],[-.45,'#f4efe4'],[0,'#e6dfd0']]){g.save();g.translate(-20,12);g.rotate(a+wag*.02);g.fillStyle=c;g.beginPath();g.ellipse(-16,0,18,7,0,0,6.28);g.fill();g.fillStyle='#4a4038';g.beginPath();g.ellipse(-30,0,5,4,0,0,6.28);g.fill();g.restore()}
+    g.fillStyle='#fbf8f1';g.beginPath();g.ellipse(0,18,27,23,0,0,6.28);g.fill();
+    g.fillStyle='#e9e2d4';g.beginPath();g.ellipse(-6,16,15,10,-.3,0,6.28);g.fill();
+    g.strokeStyle='#d4ccbc';g.lineWidth=1.5;for(const d of[-4,2]){g.beginPath();g.moveTo(-16,14+d);g.quadraticCurveTo(-6,18+d,4,12+d);g.stroke()}
+    g.fillStyle='#fbf8f1';g.beginPath();g.ellipse(8,-4,13,14,0,0,6.28);g.fill();g.beginPath();g.arc(10,-18,16,0,6.28);g.fill();
+    g.fillStyle='#e8303a';for(const [cx,cy,r] of[[2,-34,5],[9,-37,6],[16,-34,5]]){g.beginPath();g.arc(cx,cy,r,0,6.28);g.fill()}
+    g.beginPath();g.ellipse(25,-5,4,6,0,0,6.28);g.fill();
+    g.fillStyle='#f2a22c';g.beginPath();g.moveTo(23,-18);g.lineTo(36,-13);g.lineTo(23,-9);g.closePath();g.fill();
+    g.fillStyle='#c97a12';g.beginPath();g.moveTo(23,-13);g.lineTo(36,-13);g.lineTo(23,-9);g.closePath();g.fill();
+    g.fillStyle='#111';g.beginPath();g.arc(17,-21,3,0,6.28);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(18,-22,1,0,6.28);g.fill();
+  }else{
   // tail
   g.strokeStyle=K.tail;g.lineWidth=10;g.lineCap='round';
   g.beginPath();g.moveTo(-18,20);g.quadraticCurveTo(-48,10+Math.sin(t*4)*8,-38,-18);g.stroke();
@@ -821,6 +842,7 @@ function cat(y,skin=SEL.skin,gun=S?.gun||SEL.gun,up=S?.up,noGun=false,dx=0){
     g.fillStyle=K.hat;g.beginPath();g.ellipse(4,-38,27,5.5,0,0,6.28);g.fill();
   }
   if(K.acc==='tape'){g.fillStyle='#e0c08acc';g.fillRect(0,-40,8,44);g.fillStyle='#8a5a2b';g.font='800 7px Nunito,sans-serif';g.fillText('FRAGILE',-12,30)}
+  }
   if(!noGun){
   // gun
   const gold='#d4a017',dk=up?'#8a6508':'#2c3038';

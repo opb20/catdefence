@@ -126,6 +126,7 @@ UPDATES = [
     ("p", "Menus and cat pictures are now the same size on a phone as on a laptop."),
     ("p", "Cat Defence now fits a phone held sideways, with Up and Down on the left and Fire on the right."),
     ("p", "Buttons can no longer be highlighted on a phone."),
+    ("m", "New secret special cat: Nugget the chicken. Type the secret code on the home screen to unlock it."),
 ]
 
 
@@ -158,7 +159,7 @@ GUN_RARITY = {"blaster": "common", "scatter": "common", "cannon": "common", "awp
               "minigun": "epic", "dynamite": "epic", "wildfire": "legendary"}
 SKIN_RARITY = {"ginger": "common", "black": "common", "calico": "common", "white": "common", "grape": "rare",
                "ninja": "rare", "sandy": "rare", "kingcat": "epic", "cardboard": "epic", "goldie": "legendary",
-               "oreo": "special", "tabby": "special", "moshimaali": "special", "vespersaffy": "special"}
+               "oreo": "special", "tabby": "special", "moshimaali": "special", "vespersaffy": "special", "chicken": "special"}
 
 # the two brothers drawn by the Moshi & Maali skin (not pickable on their own)
 DUO_SKINS = {
@@ -180,6 +181,7 @@ SKINS = {
     "calico": dict(name="Cheesecake", body="#f4f1ea", tail="#2b2b33", belly="#ffffff", stripe="#f4f1ea", eye="#1d3b12", whisk="#9a8f80", patch=("#f3922b", "#2b2b33")),
     "moshimaali": dict(name="Moshi & Maali", duo=("moshi", "maali")),  # two tabby brothers sharing one gun
     "vespersaffy": dict(name="Vesper & Saffy", duo=("saffy", "vesper")),  # two grey sisters, Vesper behind on the left
+    "chicken": dict(name="Nugget", body="#fbf8f1", tail="#e6dfd0", belly="#ffffff", stripe="#fbf8f1", eye="#111111", whisk="#fbf8f1", chicken=True, unlock="chicken", lock_msg="Secret! Type the code on the home screen"),  # a chicken who thinks it's a cat
     "oreo": dict(name="Oreo", body="#f7f5f0", tail="#2a2522", belly="#ffffff", stripe="#4a3e35", eye="#8f9a3c", whisk="#9a8f80", oreo=True),
     # gold badge rewards
     "grape": dict(name="Grape", body="#9b5de5", tail="#7a3fc4", belly="#d9b8ff", stripe="#6a2fb0", eye="#ffd23f", whisk="#ffffff88", unlock="king", lock_msg="Beat King blob to unlock"),
@@ -437,6 +439,8 @@ class Game:
             return self.save.stats.get("kings", 0) < 1
         if item.get("unlock") == "tnt":
             return self.save.stats.get("tnt", 0) < 100
+        if item.get("unlock") == "chicken":
+            return not self.save.stats.get("chicken")
         if item.get("badge"):
             b = BADGE_BY_ID[item["badge"]]
             return self.save.stats.get(b["id"], 0) < b["goals"][2]
@@ -1041,83 +1045,106 @@ class Game:
             return
         p.save()
         p.translate(CASTLE + 38 + dx, y)
-        p.stroke(p.quad((-18, 20), (-48, 10 + math.sin(t * 4) * 8), (-38, -18)), K["tail"], 10)  # tail
-        p.ellipse(0, 18, 26, 24, K["body"])  # body
-        if K.get("patch"):
-            p.ellipse(-12, 10, 12, 14, K["patch"][0], .4)
-            p.ellipse(-8, 32, 10, 8, K["patch"][1])
-        if K.get("oreo"):  # Oreo's dark tabby saddle on the back
-            p.ellipse(-11, 10, 13, 17, "#2a2522", .25)
-            for yy in (-2, 6, 14):
-                p.stroke(p.quad((-22, yy), (-14, yy - 4), (-4, yy + 2), 6), "#5a4a3e", 1.5)
-        p.ellipse(6, 24, 13, 15, K["belly"])
-        if K.get("tabby"):  # tabby stripes on the back
-            for yy in (2, 12, 22):
-                p.stroke(p.quad((-24, yy), (-15, yy - 7), (-7, yy - 1), 6), K["stripe"], 3)
-        p.circle(4, -18, 22, K["body"])  # head
-        if K.get("patch"):
-            p.circle(-8, -26, 11, K["patch"][0])
-            p.circle(16, -30, 8, K["patch"][1])
-        if K.get("oreo"):  # dark cap over head and eyes, white blaze down the middle
-            p.poly(p.ellipse_pts(4, -18, 22, 22, 0, math.pi - .18, math.tau + .18), "#2a2522")
-            p.ellipse(-4, -16, 9, 6, "#2a2522")
-            p.ellipse(18, -16, 8, 6, "#2a2522")
-            for xx in (-10, -4, 16, 22):
-                p.line(xx, -36, xx + 1, -28, "#5a4a3e", 1.5)
-            p.poly([(9, -40), (8, -22), (4, -8), (18, -8), (12, -22), (11, -40)], K["body"])
-        for s in (-1, 1):  # ears
-            c = "#2a2522" if K.get("oreo") else (K["patch"][0 if s < 0 else 1] if K.get("patch") else K["body"])
-            eb = 1 if K.get("big_ears") else 0
-            p.poly([(4 + s * 8, -34), (4 + s * (20 + 6 * eb), -50 - 14 * eb), (4 + s * (22 + 4 * eb), -26)], c)
-            p.poly([(4 + s * 11, -33), (4 + s * (18 + 6 * eb), -44 - 14 * eb), (4 + s * (19 + 3 * eb), -30)],
-                   "#d9b3c4" if eb else "#ffb3b3")
-        for d in (-6, 0, 6):  # stripes
-            p.line(4 + d, -39, 4 + d, -31, K["stripe"], 3)
-        for s in (-1, 1):  # eyes
-            p.ellipse(6 + s * 8, -20, 5, 6, "#ffffff")
-            p.ellipse(8 + s * 8, -20, 3, 4.5, K["eye"])
-            p.ellipse(8 + s * 8, -20, 1.3, 3.5, "#111111")
-        p.poly([(10, -12), (16, -12), (13, -8)], "#e9a3a3" if K.get("oreo") else "#e8507a")  # nose
-        for d in (-3, 1):  # whiskers
-            p.line(18, -10 + d, 34, -12 + d * 2, K["whisk"], 1.5)
-            p.line(8, -10 + d, -8, -12 + d * 2, K["whisk"], 1.5)
-        acc = K.get("acc")
-        if acc == "crown":
-            pts = [(-8, -36), (-10, -52), (-2, -44), (4, -56), (10, -44), (18, -52), (16, -36)]
-            p.poly(pts, "#ffd23f")
-            p.stroke(pts, "#b8860b", 1.5, True)
-            p.circle(4, -42, 2.5, "#e8304a")
-        elif acc == "shades":
-            p.rrect(-5, -25, 12, 9, 3, "#1a1a1a")
-            p.rrect(11, -25, 12, 9, 3, "#1a1a1a")
-            p.rect(6, -23, 6, 2, "#1a1a1a")
-        elif acc == "band":
-            p.rect(-18, -33, 44, 6, "#d62828")
-            p.poly([(-16, -31), (-30, -38 + math.sin(t * 8) * 3), (-28, -28 + math.sin(t * 8) * 3)], "#d62828")
-        if K.get("collar"):
-            p.rrect(-13, 1, 35, 6, 3, K["collar"])
-            if K.get("tag") == "silver":
-                p.circle(8, 12, 6.5, "#8f949c")
-                p.circle(8, 12, 5.5, "#c9ced6")
-            else:
-                p.circle(8, 11, 4.5, "#d4a62a")
-                p.rect(6, 12, 4, 1.5, "#7a5a10")
-        if acc == "witch":  # knitted witch hat with a green band
-            p.poly([(-14, -38)] + p.quad((-14, -38), (-2, -60), (6, -72), 6) + p.quad((6, -72), (16, -82), (26, -74 + math.sin(t * 3) * 2), 6)
-                   + p.quad((26, -74 + math.sin(t * 3) * 2), (14, -70), (12, -60), 6) + [(22, -38)], K["hat"])
-            for yy in (-46, -54, -62):
-                p.line(-8 + (yy + 38) * -.3, yy, 19 + (yy + 38) * .15, yy, K["hat_dk"], 1.5)
-            p.rect(-11, -46, 31, 6, "#2f8a4a")
-            p.rect(2, -46, 6, 6, "#5fc47a")
-            p.ellipse(4, -37, 29, 7, K["hat_dk"])
-            p.ellipse(4, -38, 27, 5.5, K["hat"])
-        elif acc == "tape":
-            p.rect(0, -40, 8, 44, "#e0c08acc")
-            p.text("FRAGILE", -12, 30, 7, "#8a5a2b")
-        if K.get("tabby"):  # cheek stripes
-            for sx in (-1, 1):
-                p.line(4 + sx * 15, -14, 4 + sx * 22, -16, K["stripe"], 2)
-                p.line(4 + sx * 15, -9, 4 + sx * 21, -9, K["stripe"], 2)
+        if K.get("chicken"):  # Nugget the chicken: tail feathers, white body, red comb and wattle, orange beak and legs
+            for lx in (-8, 8):
+                p.stroke([(lx, 38), (lx, 50)], "#e89a2c", 3)
+                p.stroke([(lx - 6, 52), (lx, 50), (lx + 6, 52)], "#e89a2c", 3)
+            wag = math.sin(t * 4) * 3
+            for a, c in ((-.9, "#d9d2c4"), (-.45, "#f4efe4"), (0, "#e6dfd0")):
+                r = a + wag * .02
+                ca, sa = math.cos(r), math.sin(r)
+                p.ellipse(-20 - 16 * ca, 12 - 16 * sa, 18, 7, c, r)
+                p.ellipse(-20 - 30 * ca, 12 - 30 * sa, 5, 4, "#4a4038", r)
+            p.ellipse(0, 18, 27, 23, "#fbf8f1")
+            p.ellipse(-6, 16, 15, 10, "#e9e2d4", -.3)
+            p.ellipse(-8, 20, 9, 5, "#dcd4c4", -.3)
+            p.ellipse(8, -4, 13, 14, "#fbf8f1")
+            p.circle(10, -18, 16, "#fbf8f1")
+            for cx, cy, rr in ((2, -34, 5), (9, -37, 6), (16, -34, 5)):
+                p.circle(cx, cy, rr, "#e8303a")
+            p.ellipse(25, -5, 4, 6, "#e8303a")
+            p.poly([(23, -18), (36, -13), (23, -9)], "#f2a22c")
+            p.poly([(23, -13), (36, -13), (23, -9)], "#c97a12")
+            p.circle(17, -21, 3, "#111111")
+            p.circle(18, -22, 1, "#ffffff")
+        else:
+            p.stroke(p.quad((-18, 20), (-48, 10 + math.sin(t * 4) * 8), (-38, -18)), K["tail"], 10)  # tail
+            p.ellipse(0, 18, 26, 24, K["body"])  # body
+            if K.get("patch"):
+                p.ellipse(-12, 10, 12, 14, K["patch"][0], .4)
+                p.ellipse(-8, 32, 10, 8, K["patch"][1])
+            if K.get("oreo"):  # Oreo's dark tabby saddle on the back
+                p.ellipse(-11, 10, 13, 17, "#2a2522", .25)
+                for yy in (-2, 6, 14):
+                    p.stroke(p.quad((-22, yy), (-14, yy - 4), (-4, yy + 2), 6), "#5a4a3e", 1.5)
+            p.ellipse(6, 24, 13, 15, K["belly"])
+            if K.get("tabby"):  # tabby stripes on the back
+                for yy in (2, 12, 22):
+                    p.stroke(p.quad((-24, yy), (-15, yy - 7), (-7, yy - 1), 6), K["stripe"], 3)
+            p.circle(4, -18, 22, K["body"])  # head
+            if K.get("patch"):
+                p.circle(-8, -26, 11, K["patch"][0])
+                p.circle(16, -30, 8, K["patch"][1])
+            if K.get("oreo"):  # dark cap over head and eyes, white blaze down the middle
+                p.poly(p.ellipse_pts(4, -18, 22, 22, 0, math.pi - .18, math.tau + .18), "#2a2522")
+                p.ellipse(-4, -16, 9, 6, "#2a2522")
+                p.ellipse(18, -16, 8, 6, "#2a2522")
+                for xx in (-10, -4, 16, 22):
+                    p.line(xx, -36, xx + 1, -28, "#5a4a3e", 1.5)
+                p.poly([(9, -40), (8, -22), (4, -8), (18, -8), (12, -22), (11, -40)], K["body"])
+            for s in (-1, 1):  # ears
+                c = "#2a2522" if K.get("oreo") else (K["patch"][0 if s < 0 else 1] if K.get("patch") else K["body"])
+                eb = 1 if K.get("big_ears") else 0
+                p.poly([(4 + s * 8, -34), (4 + s * (20 + 6 * eb), -50 - 14 * eb), (4 + s * (22 + 4 * eb), -26)], c)
+                p.poly([(4 + s * 11, -33), (4 + s * (18 + 6 * eb), -44 - 14 * eb), (4 + s * (19 + 3 * eb), -30)],
+                       "#d9b3c4" if eb else "#ffb3b3")
+            for d in (-6, 0, 6):  # stripes
+                p.line(4 + d, -39, 4 + d, -31, K["stripe"], 3)
+            for s in (-1, 1):  # eyes
+                p.ellipse(6 + s * 8, -20, 5, 6, "#ffffff")
+                p.ellipse(8 + s * 8, -20, 3, 4.5, K["eye"])
+                p.ellipse(8 + s * 8, -20, 1.3, 3.5, "#111111")
+            p.poly([(10, -12), (16, -12), (13, -8)], "#e9a3a3" if K.get("oreo") else "#e8507a")  # nose
+            for d in (-3, 1):  # whiskers
+                p.line(18, -10 + d, 34, -12 + d * 2, K["whisk"], 1.5)
+                p.line(8, -10 + d, -8, -12 + d * 2, K["whisk"], 1.5)
+            acc = K.get("acc")
+            if acc == "crown":
+                pts = [(-8, -36), (-10, -52), (-2, -44), (4, -56), (10, -44), (18, -52), (16, -36)]
+                p.poly(pts, "#ffd23f")
+                p.stroke(pts, "#b8860b", 1.5, True)
+                p.circle(4, -42, 2.5, "#e8304a")
+            elif acc == "shades":
+                p.rrect(-5, -25, 12, 9, 3, "#1a1a1a")
+                p.rrect(11, -25, 12, 9, 3, "#1a1a1a")
+                p.rect(6, -23, 6, 2, "#1a1a1a")
+            elif acc == "band":
+                p.rect(-18, -33, 44, 6, "#d62828")
+                p.poly([(-16, -31), (-30, -38 + math.sin(t * 8) * 3), (-28, -28 + math.sin(t * 8) * 3)], "#d62828")
+            if K.get("collar"):
+                p.rrect(-13, 1, 35, 6, 3, K["collar"])
+                if K.get("tag") == "silver":
+                    p.circle(8, 12, 6.5, "#8f949c")
+                    p.circle(8, 12, 5.5, "#c9ced6")
+                else:
+                    p.circle(8, 11, 4.5, "#d4a62a")
+                    p.rect(6, 12, 4, 1.5, "#7a5a10")
+            if acc == "witch":  # knitted witch hat with a green band
+                p.poly([(-14, -38)] + p.quad((-14, -38), (-2, -60), (6, -72), 6) + p.quad((6, -72), (16, -82), (26, -74 + math.sin(t * 3) * 2), 6)
+                       + p.quad((26, -74 + math.sin(t * 3) * 2), (14, -70), (12, -60), 6) + [(22, -38)], K["hat"])
+                for yy in (-46, -54, -62):
+                    p.line(-8 + (yy + 38) * -.3, yy, 19 + (yy + 38) * .15, yy, K["hat_dk"], 1.5)
+                p.rect(-11, -46, 31, 6, "#2f8a4a")
+                p.rect(2, -46, 6, 6, "#5fc47a")
+                p.ellipse(4, -37, 29, 7, K["hat_dk"])
+                p.ellipse(4, -38, 27, 5.5, K["hat"])
+            elif acc == "tape":
+                p.rect(0, -40, 8, 44, "#e0c08acc")
+                p.text("FRAGILE", -12, 30, 7, "#8a5a2b")
+            if K.get("tabby"):  # cheek stripes
+                for sx in (-1, 1):
+                    p.line(4 + sx * 15, -14, 4 + sx * 22, -16, K["stripe"], 2)
+                    p.line(4 + sx * 15, -9, 4 + sx * 21, -9, K["stripe"], 2)
         if not no_gun:
             self.draw_gun(p, gun, up)
             p.circle(22, 8, 7, K["belly"])  # paw on the gun
@@ -1522,7 +1549,7 @@ class Game:
         if key == "skin":
             # cat picker has 2 sections (Oli): Normal Cats and Special Cats, side by side
             groups = [("Normal Cats", [i for i in ids if rm.get(i) != "special"], 5),
-                      ("Special Cats", [i for i in ids if rm.get(i) == "special"], 2)]
+                      ("Special Cats", [i for i in ids if rm.get(i) == "special"], 3)]
             widths = [gc * card_w + (gc - 1) * gap for _, _, gc in groups]
             sx = (W - sum(widths) - 40) / 2
             for (gname, gids, gc), gw in zip(groups, widths):
@@ -1709,8 +1736,13 @@ class Game:
                         self.shoot()
                     elif self.screen == "home" and e.unicode:
                         # secret code: type GOLD on the home screen to get every gold badge
-                        self.typed = (getattr(self, "typed", "") + e.unicode.lower())[-4:]
-                        if self.typed == "gold":
+                        self.typed = (getattr(self, "typed", "") + e.unicode.lower())[-20:]
+                        if self.typed.replace(" ", "").endswith("chickendefence"):  # secret code (Oli): unlocks Nugget the chicken
+                            self.typed = ""
+                            self.save.stats["chicken"] = 1
+                            self.save.write()
+                            self.screen = "skin"
+                        if self.typed.endswith("gold"):
                             self.typed = ""
                             for b in BADGES:
                                 self.save.stats[b["id"]] = max(self.save.stats.get(b["id"], 0), b["goals"][2])
@@ -1744,7 +1776,7 @@ class Game:
             elif self.screen == "gun":
                 self.draw_picker("Pick your weapon", GUNS, "gun", 220, 192, 4)
             elif self.screen == "skin":
-                self.draw_picker("Pick your cat", SKINS, "skin", 118, 120, 7)
+                self.draw_picker("Pick your cat", SKINS, "skin", 104, 120, 7)
             elif self.screen in ("badges", "pbadges"):
                 self.draw_badges()
             elif self.screen == "end":
