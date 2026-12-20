@@ -382,7 +382,8 @@ const UPDATES=[
   ["p","Update log keeps secret codes secret."],
   ["m","New rooms in the castle! The update log is on a notice board, badges sit on a trophy shelf, weapons on wall shelves and cats in a cushion fort."],
   ["p","Choose weapon now scrolls left to the armoury."],
-  ["p","Axe blobs now carry real axes instead of scythes."]];
+  ["p","Axe blobs now carry real axes instead of scythes."],
+  ["p","Axes now look like orange splitting axes."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -1039,13 +1040,13 @@ function blob(b){
   g.save();g.translate(-R+6,4);
   if(b.kind==='axe'||b.kind==='armour'||b.kind==='king'||b.kind==='backup'){
     g.rotate(sw);
-    // a proper axe (Oli): straight handle, wedge-shaped head with a curved cutting edge
-    g.fillStyle='#7a4a24';g.fillRect(-4,-50,7,60);g.fillStyle='#5a3418';g.fillRect(-4,4,7,3);g.fillRect(-4,-2,7,2);
-    g.fillStyle='#8b95a3';g.fillRect(3,-44,6,12);
-    g.fillStyle='#b7c0cc';g.strokeStyle='#6b7480';g.lineWidth=2;
-    g.beginPath();g.moveTo(-2,-44);g.lineTo(-14,-47);g.lineTo(-24,-56);g.quadraticCurveTo(-34,-38,-24,-18);g.lineTo(-14,-29);g.lineTo(-2,-32);g.closePath();g.fill();g.stroke();
-    g.strokeStyle='#eef3f8';g.lineWidth=3;g.beginPath();g.moveTo(-23,-53);g.quadraticCurveTo(-31,-38,-23,-21);g.stroke();
-    g.fillStyle='#8b95a3';g.fillRect(-4,-46,8,16);
+    // splitting axe (Oli's photo): light wood handle with an orange grip, steel collar, orange head with a shiny steel edge
+    g.fillStyle='#d9a066';g.fillRect(-3,-46,6,58);g.strokeStyle='#b97f45';g.lineWidth=1;g.beginPath();g.moveTo(-1,-30);g.lineTo(-1,8);g.stroke();
+    g.fillStyle='#f05a24';g.beginPath();g.roundRect(-4,0,8,16,3);g.fill();
+    g.fillStyle='#f05a24';g.beginPath();g.moveTo(-2,-50);g.lineTo(-15,-52);g.lineTo(-15,-30);g.lineTo(-2,-34);g.closePath();g.fill();g.fillRect(3,-50,7,13);
+    g.fillStyle='#d5dbe2';g.beginPath();g.moveTo(-15,-52);g.lineTo(-23,-57);g.quadraticCurveTo(-31,-41,-23,-24);g.lineTo(-15,-30);g.closePath();g.fill();
+    g.strokeStyle='#f7fafc';g.lineWidth=2.5;g.beginPath();g.moveTo(-22,-55);g.quadraticCurveTo(-29,-41,-22,-26);g.stroke();
+    g.fillStyle='#9aa3ad';g.fillRect(-5,-46,10,12);g.fillStyle='#c4cbd3';g.fillRect(-5,-46,4,12);
   }else if(b.kind==='sword'||b.kind==='shield'){
     g.rotate(sw-.5);
     g.fillStyle='#dfe6ee';g.strokeStyle='#8b95a3';g.lineWidth=1.5;

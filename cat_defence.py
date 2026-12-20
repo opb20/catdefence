@@ -134,6 +134,7 @@ UPDATES = [
     ("m", "New rooms in the castle! The update log is on a notice board, badges sit on a trophy shelf, weapons on wall shelves and cats in a cushion fort."),
     ("p", "Choose weapon now scrolls left to the armoury."),
     ("p", "Axe blobs now carry real axes instead of scythes."),
+    ("p", "Axes now look like orange splitting axes."),
 ]
 
 
@@ -1413,16 +1414,16 @@ class Game:
         kind = b["kind"]
         if kind in ("axe", "armour", "king", "backup"):
             p.rotate(sw)
-            # a proper axe (Oli): straight handle, wedge-shaped head with a curved cutting edge
-            p.rect(-4, -50, 7, 60, "#7a4a24")
-            p.rect(-4, 4, 7, 3, "#5a3418")
-            p.rect(-4, -2, 7, 2, "#5a3418")
-            p.rect(3, -44, 6, 12, "#8b95a3")
-            head = [(-2, -44), (-14, -47), (-24, -56)] + p.quad((-24, -56), (-34, -38), (-24, -18), 8) + [(-14, -29), (-2, -32)]
-            p.poly(head, "#b7c0cc")
-            p.stroke(head, "#6b7480", 2, True)
-            p.stroke(p.quad((-23, -53), (-31, -38), (-23, -21), 8), "#eef3f8", 3)
-            p.rect(-4, -46, 8, 16, "#8b95a3")
+            # splitting axe (Oli's photo): light wood handle with an orange grip, steel collar, orange head with a shiny steel edge
+            p.rect(-3, -46, 6, 58, "#d9a066")
+            p.line(-1, -30, -1, 8, "#b97f45", 1)
+            p.rrect(-4, 0, 8, 16, 3, "#f05a24")
+            p.poly([(-2, -50), (-15, -52), (-15, -30), (-2, -34)], "#f05a24")
+            p.rect(3, -50, 7, 13, "#f05a24")
+            p.poly([(-15, -52), (-23, -57)] + p.quad((-23, -57), (-31, -41), (-23, -24), 8) + [(-15, -30)], "#d5dbe2")
+            p.stroke(p.quad((-22, -55), (-29, -41), (-22, -26), 8), "#f7fafc", 2.5)
+            p.rect(-5, -46, 10, 12, "#9aa3ad")
+            p.rect(-5, -46, 4, 12, "#c4cbd3")
         elif kind in ("sword", "shield"):
             p.rotate(sw - .5)
             blade = [(-4, -8), (-4, -58), (0, -66), (4, -58), (4, -8)]
