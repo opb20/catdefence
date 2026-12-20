@@ -101,7 +101,7 @@ kbd{display:inline-block;min-width:30px;padding:2px 8px;border-radius:6px;backgr
     </div>
     <div class="panel" id="pLog" hidden>
       <h2>Update log</h2>
-      <p class="logKey">Big update = 500+ lines changed (next whole number) · Update = 100 to 499 lines (+0.1) · Small update = 1 to 99 lines (+0.01)</p>
+      <p class="logKey">Big update = 500+ lines changed (3.0.0) · Update = 100 to 499 lines (2.9.0) · Small update = 1 to 99 lines (2.8.9)</p>
       <div id="logList"></div>
       <button class="back ghost">Back</button>
     </div>
@@ -274,7 +274,8 @@ function statBars(G){
 let REVEALED=new Set();try{REVEALED=new Set(JSON.parse(store.get('catdef-revealed','[]')))}catch(e){}
 const isNew=(key,id,o)=>!!o.locked&&!o.locked()&&!REVEALED.has(key+':'+id);
 // update log (Oli): every update, oldest first. Size by lines of code changed:
-// "M" = 500+ lines (next whole number, e.g. 2.0), "m" = 100-499 lines (+0.1), "p" = 1-99 lines (+0.01).
+// Versions are big.update.small (Oli): "M" = 500+ lines (3.0.0), "m" = 100-499 lines (2.9.0), "p" = 1-99 lines (2.8.9).
+// Each number only resets when a bigger one goes up, so 2.8.9 + small = 2.8.10, never 2.9.0.
 // Add each new update to the end of this list (and to UPDATES in cat_defence.py).
 const UPDATES=[
   ["O","The original game: the cat moves up and down and shoots fire at 5 axe blobs. Kill them all to win."],
@@ -327,9 +328,11 @@ const UPDATES=[
   ["p","New unlocks now have a reveal cutscene: press Unlock to see what you got."],
   ["p","Spear now bypasses shield blob shields."],
   ["p","Flame Gun description: Original, Simple, Effective."],
-  ["m","Update log added to the home screen."]];
-function versions(){let v=0;return UPDATES.map(([sz,txt])=>{v=sz==='O'?100:sz==='M'?(Math.floor(v/100)+1)*100:v+(sz==='m'?10:1);
-  const name=v%100?Math.floor(v/100)+'.'+String(v%100).padStart(2,'0').replace(/0$/,''):(v/100)+'.0';return{name,sz,txt}})}
+  ["m","Update log added to the home screen."],
+  ["p","Version numbers now have 3 parts, like 2.8.9, so lots of small updates never jump to the next big number."]];
+function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
+  if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
+  return{name:a+'.'+b+'.'+c,sz,txt}})}
 function renderLog(){
   document.getElementById('logList').innerHTML=versions().reverse().map(u=>'<div class="upd '+({O:'big',M:'big',m:'mid',p:'small'})[u.sz]+'"><b>'+u.name+'</b><span>'+u.txt.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span></div>').join('');
 }

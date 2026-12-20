@@ -66,7 +66,8 @@ GUNS = {
 MINIGUN = GUNS["minigun"]
 
 # update log (Oli): every update, oldest first. Size by lines of code changed:
-# "M" = 500+ lines (next whole number, e.g. 2.0), "m" = 100-499 lines (+0.1), "p" = 1-99 lines (+0.01).
+# Versions are big.update.small (Oli): "M" = 500+ lines (3.0.0), "m" = 100-499 lines (2.9.0), "p" = 1-99 lines (2.8.9).
+# Each number only resets when a bigger one goes up, so 2.8.9 + small = 2.8.10, never 2.9.0.
 # Add each new update to the end of this list (and to UPDATES in index.html).
 UPDATES = [
     ("O", "The original game: the cat moves up and down and shoots fire at 5 axe blobs. Kill them all to win."),
@@ -120,15 +121,22 @@ UPDATES = [
     ("p", "Spear now bypasses shield blob shields."),
     ("p", "Flame Gun description: Original, Simple, Effective."),
     ("m", "Update log added to the home screen."),
+    ("p", "Version numbers now have 3 parts, like 2.8.9, so lots of small updates never jump to the next big number."),
 ]
 
 
 def versions():
-    out, v = [], 0
+    out, a, b, c = [], 0, 0, 0
     for sz, txt in UPDATES:
-        v = 100 if sz == "O" else (v // 100 + 1) * 100 if sz == "M" else v + (10 if sz == "m" else 1)
-        name = f"{v // 100}.0" if v % 100 == 0 else f"{v // 100}." + f"{v % 100:02d}".rstrip("0")
-        out.append((name, sz, txt))
+        if sz == "O":
+            a, b, c = 1, 0, 0
+        elif sz == "M":
+            a, b, c = a + 1, 0, 0
+        elif sz == "m":
+            b, c = b + 1, 0
+        else:
+            c += 1
+        out.append((f"{a}.{b}.{c}", sz, txt))
     return out
 
 
@@ -1453,7 +1461,7 @@ class Game:
         self.dim()
         p = self.p
         self.title("Update log", 60)
-        p.text("Big update = 500+ lines (next whole number)  -  Update = 100-499 lines (+0.1)  -  Small update = 1-99 lines (+0.01)",
+        p.text("Big update = 500+ lines (3.0.0)  -  Update = 100-499 lines (2.9.0)  -  Small update = 1-99 lines (2.8.9)",
                W / 2, 84, 12, CREAM, "center")
         top, bottom = 96, H - 62
         clip = self.field.get_clip()
