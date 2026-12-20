@@ -22,6 +22,8 @@ canvas{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 10px
 #over h2{font:400 clamp(36px,8vw,64px)/1 "Luckiest Guy",sans-serif;margin:0;color:var(--acc)}
 #over p{margin:0;max-width:34em;padding:0 16px}
 #over{overflow:auto;padding:16px 0;justify-content:safe center}
+/* menus are laid out at laptop size (968px wide) and scaled with the canvas, so everything is the same size on a phone (Oli) */
+#over{inset:auto;top:0;left:16px;width:968px;height:544.5px;transform-origin:0 0}
 #revealTitle .rar{font:800 14px Nunito,sans-serif;text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:2px 10px}
 #revealCv{width:min(520px,90%);height:auto;box-shadow:none;background:transparent}.opt.newone{cursor:default}.opt.newone canvas{filter:brightness(0) opacity(.85)}.unlockBtn{margin-top:4px;min-height:0;padding:4px 18px;font-size:15px;animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.08)}}#pGun .opts{gap:8px}.stat{display:flex;align-items:center;gap:4px;width:100%;font:700 10px Nunito,sans-serif}.stat em{font-style:normal;white-space:nowrap}.stat em:first-child{width:50px;text-align:left}.stat em:last-child{width:28px;text-align:right}.track{flex:1;height:7px;background:#0002;border-radius:4px;overflow:hidden}.track span{display:block;height:100%;border-radius:4px}#pGun .opt small u{text-decoration:none;font-weight:800;font-size:10px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}#pGun .opt canvas{width:84px!important}#pGun h2{font-size:clamp(28px,4.5vw,40px)}#pGun{gap:10px}.opt .rar{font:800 11px Nunito,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.06em;background:#3a1d10;color:#fff4e0;border-radius:999px;padding:0 8px;align-self:flex-start}#pGun .opt{width:140px;padding:4px 4px 6px}#pGun .opt canvas{width:120px}#pGun .opt small{font-size:11px;line-height:1.25}
 #pSkin .opts{gap:8px;padding:0}.sects{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:center;align-items:flex-start;padding:0 12px}.sect{display:flex;flex-direction:column;gap:6px;background:#3a1d1055;border-radius:16px;padding:6px 10px 10px}.sect h3{margin:0;font:400 22px "Luckiest Guy",sans-serif;color:#ffd23f;text-align:center;letter-spacing:.03em}.sect:first-child .opts{max-width:612px}.sect:last-child .opts{max-width:240px}#pSkin .opt{width:116px;padding:4px 4px 6px}#pSkin .opt canvas{width:100px}#pSkin .opt small{font-size:11px;line-height:1.25}#pSkin h2,#pBadges h2{font-size:clamp(30px,5vw,44px)}
@@ -41,7 +43,7 @@ canvas{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 10px
 .medal{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:400 20px "Luckiest Guy",sans-serif;border:4px solid #0003;color:#3a1d10}
 .badge b{display:block;font-size:16px;line-height:1.2}.badge small{display:block;font:600 13px/1.3 Nunito,sans-serif}
 .pips{display:flex;gap:4px;margin-top:4px}.pips i{width:22px;height:6px;border-radius:3px;background:#3a1d1033}
-#pauseBtn{position:absolute;top:4px;right:24px;font-size:14px;min-height:0;padding:3px 14px;border-radius:999px}
+#pauseBtn{position:absolute;top:4px;right:24px;transform-origin:100% 0;font-size:14px;min-height:0;padding:3px 14px;border-radius:999px}
 #pauseBtn[hidden]{display:none}
 #mLog{position:absolute;top:12px;left:28px;font-size:15px;min-height:44px;padding:0 18px}
 #logList{display:flex;flex-direction:column;gap:8px;width:min(640px,92%);max-height:340px;overflow-y:auto;padding:4px 8px;text-align:left}
@@ -127,6 +129,10 @@ kbd{display:inline-block;min-width:30px;padding:2px 8px;border-radius:6px;backgr
 <script>
 {
 const cv=document.getElementById('c');let g=cv.getContext('2d');
+// keep menus the same size as the game on every screen: scale the 968px-wide menu layer to the canvas
+{const ov=document.getElementById('over'),pb=document.getElementById('pauseBtn');
+ const fit=()=>{const s=cv.getBoundingClientRect().width/968||1;ov.style.transform='scale('+s+')';pb.style.transform='scale('+s+')'};
+ new ResizeObserver(fit).observe(cv);addEventListener('resize',fit);fit()}
 const W=960,H=540,TOP=40,BOT=H-20;
 const hud=document.getElementById('hud'),over=document.getElementById('over'),ot=document.getElementById('ot'),om=document.getElementById('om'),go=document.getElementById('go');
 const keys={};
@@ -330,7 +336,8 @@ const UPDATES=[
   ["p","Flame Gun description: Original, Simple, Effective."],
   ["m","Update log added to the home screen."],
   ["p","Version numbers now have 3 parts, like 2.8.9, so lots of small updates never jump to the next big number."],
-  ["p","Pick your cat now has 2 sections: Normal Cats and Special Cats."]];
+  ["p","Pick your cat now has 2 sections: Normal Cats and Special Cats."],
+  ["p","Menus and cat pictures are now the same size on a phone as on a laptop."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}

@@ -123,6 +123,7 @@ UPDATES = [
     ("m", "Update log added to the home screen."),
     ("p", "Version numbers now have 3 parts, like 2.8.9, so lots of small updates never jump to the next big number."),
     ("p", "Pick your cat now has 2 sections: Normal Cats and Special Cats."),
+    ("p", "Menus and cat pictures are now the same size on a phone as on a laptop."),
 ]
 
 
