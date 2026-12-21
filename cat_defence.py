@@ -41,6 +41,8 @@ CASTLE_HP = 50
 # damage a blob does when it reaches the castle (king = instant game over)
 HIT = {"axe": 10, "armour": 10, "backup": 10, "sword": 15, "shield": 15, "bow": 0}
 
+PIXEL_FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "PixelifySans.ttf")
+PIX = 3                  # pixel-art block size
 SAVE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cat_defence_save.json")
 
 GUNS = {
@@ -146,6 +148,7 @@ UPDATES = [
     ("p", "The level and timer no longer show on the home screen."),
     ("p", "The version number now shows next to the title on the home screen."),
     ("p", "The secret weapon now fires 6.8 bullets per second."),
+    ("m", "The whole game is now pixel art! Chunky pixels, a pixel font and square buttons everywhere."),
 ]
 
 
@@ -300,6 +303,8 @@ class Pen:
         self.alpha = 1.0
 
     fonts = {}  # shared by every pen
+    defer = None   # list while the field is drawn: small text is kept crisp after pixelating
+    square = False  # pixel style: square corners on menu boxes
 
     def save(self):
         self.stack.append((self.m, self.alpha))
@@ -371,6 +376,8 @@ class Pen:
         return pts
 
     def rrect(self, x, y, w, h, r, color):
+        if Pen.square:
+            r = 0
         if w > 0 and h > 0:
             self.poly(self.rrect_pts(x, y, w, h, r), color)
 
@@ -399,12 +406,20 @@ class Pen:
     def font(self, size, big=False):
         key = (size, big)
         if key not in self.fonts:
-            self.fonts[key] = pygame.font.SysFont("arialblack,impact,arial" if big else "arial,helvetica", size, bold=True)
+            if os.path.exists(PIXEL_FONT):
+                f = pygame.font.Font(PIXEL_FONT, size)
+            else:
+                f = pygame.font.SysFont("arialblack,impact,arial" if big else "arial,helvetica", size, bold=True)
+            self.fonts[key] = f
         return self.fonts[key]
 
     def text(self, s, x, y, size, color, align="left", big=False, outline=None, ow=3):
         """Draw text with its baseline at local (x, y)."""
-        f = self.font(max(6, int(size * self.k())), big)
+        fs = max(6, int(size * self.k()))
+        if Pen.defer is not None and fs < 22:
+            Pen.defer.append((self.surf, self.m, self.alpha, (s, x, y, size, color, align, big, outline, ow)))
+            return self.font(fs, big).size(s)[0]
+        f = self.font(fs, big)
         col = self.col(color)
         img = f.render(s, True, col[:3])
         if col[3] < 255:
@@ -2026,7 +2041,16 @@ class Game:
             if self.screen == "play" and self.S:
                 self.update(dt, pygame.key.get_pressed())
             self.buttons = []
+            Pen.square, Pen.defer = False, []
             self.draw_field()
+            small = pygame.transform.scale(self.field, (W // PIX, H // PIX))
+            self.field.blit(pygame.transform.scale(small, (W, H)), (0, 0))
+            later, Pen.defer = Pen.defer, None
+            for surf, m, a, args in later:
+                pen = Pen(surf)
+                pen.m, pen.alpha = m, a
+                pen.text(*args)
+            Pen.square = True
             if self.screen in ("home", "gun", "skin", "badges", "log", "reset", "leader") and not self.cam_ready():
                 pass  # menus appear once the camera reaches their room
             elif self.screen == "home":
