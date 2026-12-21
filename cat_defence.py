@@ -144,6 +144,7 @@ UPDATES = [
     ("m", "New Leaderboard in the trophy room: beat all 10 levels as fast as you can and save your time. A timer now shows while you play."),
     ("p", "Retreating to the castle resets the leaderboard timer."),
     ("p", "The level and timer no longer show on the home screen."),
+    ("p", "The version number now shows next to the title on the home screen."),
 ]
 
 
@@ -1655,6 +1656,8 @@ class Game:
         self.dim()
         p = self.p
         self.title("Cat Defence", 110)
+        tw = p.font(50, True).size("Cat Defence")[0]
+        p.text("v" + versions()[-1][0], W / 2 + tw / 2 + 8, 104, 16, CREAM)  # version next to the title (Oli)
         p.text("Blobs are marching across the desert toward your cardboard box castle.", W / 2, 150, 17, CREAM, "center")
         p.text("Survive all 10 levels!", W / 2, 174, 17, CREAM, "center")
         bx = W / 2 - 130

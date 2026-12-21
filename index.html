@@ -103,6 +103,7 @@ button,canvas,.opt,#pad{-webkit-user-select:none;user-select:none;-webkit-touch-
 .lb::after{content:"";position:absolute;left:-6px;right:-6px;bottom:-5px;height:4px;border-radius:2px;background:#d4a017}
 input{-webkit-user-select:text;user-select:text;touch-action:auto}
 #hud:empty{display:none}
+.ver{font:800 16px Nunito,sans-serif;color:#fff4e0;opacity:.85;vertical-align:middle;letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -112,7 +113,7 @@ input{-webkit-user-select:text;user-select:text;touch-action:auto}
   <button id="pauseBtn" hidden aria-label="Pause game">❚❚ Pause</button>
   <div id="over">
     <div class="panel" id="home">
-      <h2>Cat Defence</h2>
+      <h2>Cat Defence <small id="ver" class="ver"></small></h2>
       <p>Blobs are marching across the desert toward your cardboard box castle. Survive all 10 levels!</p>
       <div class="menu"><button id="mPlay">Play</button><button id="mGun" class="ghost">Choose weapon</button><button id="mSkin" class="ghost">Choose cat</button><button id="mBadges" class="ghost">Badges</button><button id="mLeader" class="ghost">Leaderboard</button></div>
       <div class="chosen" id="chosen"></div>
@@ -313,6 +314,7 @@ function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
     if(r!==ROOM||id==='pLog'){el.classList.remove('arrive','late');void el.offsetWidth;el.classList.add('arrive');if(id==='pLog')el.classList.add('late')}
     ROOM=r;BOARD=id==='pLog'?performance.now()/1000:-1}
   over.classList.toggle('inside',VIEW==='inside');
+  if(id==='home')document.getElementById('ver').textContent='v'+versions().at(-1).name;
   if(id==='home')document.getElementById('chosen').textContent='Weapon: '+GUNS[SEL.gun].name+' · Cat: '+SKINS[SEL.skin].name;
   if(id==='pGun')renderOpts('gunOpts',GUNS,'gun');
   if(id==='pBadges')renderBadges();
@@ -410,7 +412,8 @@ const UPDATES=[
   ["p","AWPaw damage set to 35 instead of 40, and it fires 1.5 bullets per second. Minigun is now Rare and the Spear is now Epic."],
   ["m","New Leaderboard in the trophy room: beat all 10 levels as fast as you can and save your time. A timer now shows while you play."],
   ["p","Retreating to the castle resets the leaderboard timer."],
-  ["p","The level and timer no longer show on the home screen."]];
+  ["p","The level and timer no longer show on the home screen."],
+  ["p","The version number now shows next to the title on the home screen."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
