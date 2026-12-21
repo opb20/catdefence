@@ -143,6 +143,7 @@ UPDATES = [
     ("p", "AWPaw damage set to 35 instead of 40, and it fires 1.5 bullets per second. Minigun is now Rare and the Spear is now Epic."),
     ("m", "New Leaderboard in the trophy room: beat all 10 levels as fast as you can and save your time. A timer now shows while you play."),
     ("p", "Retreating to the castle resets the leaderboard timer."),
+    ("p", "The level and timer no longer show on the home screen."),
 ]
 
 
