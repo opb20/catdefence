@@ -155,6 +155,7 @@ UPDATES = [
     ("p", "The secret weapon now fires 6.8 bullets per second."),
     ("m", "The whole game is now pixel art! Chunky pixels, a pixel font and square buttons everywhere."),
     ("m", "The leaderboard is now global! See the fastest times in the whole world, or switch to just your own device."),
+    ("p", "New congratulations message when you beat all 10 levels, and it asks what name you want on the leaderboard."),
 ]
 
 
@@ -660,8 +661,8 @@ class Game:
         S = self.S
         S["mode"] = "win" if win else "lose"
         if win:
-            self.end_title = "You win!"
-            self.end_text = "All 10 levels cleared and King blob is beaten. The cardboard castle is safe."
+            self.end_title = "Congratulations!"
+            self.end_text = "You beat all 10 levels and defeated the mighty King blob! The blobs have fled the desert and your cardboard castle is safe. You're a true cat hero!"
             # leaderboard (Oli): a win records how long the whole run took, paused time not counted
             self.lb_pending = dict(t=S.get("time", 0), gun=S["gun"], skin=self.save.data["skin"])
             self.lb_name = self.save.data.get("name", "")
@@ -1928,13 +1929,25 @@ class Game:
         self.dim()
         p = self.p
         self.title(self.end_title, 210)
-        p.text(self.end_text, W / 2, 260, 18, CREAM, "center")
         y = 300
+        if self.lb_pending:  # a win: long message over two lines, then ask for a name
+            words, lines = self.end_text.split(" "), [""]
+            for w_ in words:
+                if p.font(16).size(lines[-1] + " " + w_)[0] > 760:
+                    lines.append("")
+                lines[-1] = (lines[-1] + " " + w_).strip()
+            for i, ln in enumerate(lines):
+                p.text(ln, W / 2, 250 + i * 24, 16, CREAM, "center")
+            y = 250 + len(lines) * 24 + 14
+            p.text("What name or username do you want on the leaderboard?", W / 2, y, 18, ORANGE, "center")
+            y += 14
+        else:
+            p.text(self.end_text, W / 2, 260, 18, CREAM, "center")
         if self.lb_pending:  # type your name, Enter or the button saves your time
             p.rrect(W / 2 - 200, y, 220, 46, 23, ORANGE)
             p.rrect(W / 2 - 197, y + 3, 214, 40, 20, "#fff4e0")
             caret = "|" if int(self.t * 2) % 2 else ""
-            p.text((self.lb_name or "Type your name") + caret, W / 2 - 182, y + 30, 18, INK if self.lb_name else "#3a1d1077")
+            p.text((self.lb_name or "Name or username") + caret, W / 2 - 182, y + 30, 18, INK if self.lb_name else "#3a1d1077")
             self.button("Save my time", W / 2 + 30, y, 170, 46, self.save_time, True)
             y += 64
         self.button("Play again", W / 2 - 170, y, 160, 52, self.start, not self.lb_pending)

@@ -167,7 +167,8 @@ h1,h2,.sect h3{text-shadow:3px 3px 0 #3a1d10;letter-spacing:.04em}
     <div class="panel" id="pEnd" hidden>
       <h2 id="ot">Game over</h2>
       <p id="om"></p>
-      <div id="lbForm" hidden><input id="lbName" maxlength="12" placeholder="Your name" autocomplete="off"><button id="lbSave">Save my time</button></div>
+      <p id="lbAsk" hidden><b>What name or username do you want on the leaderboard?</b></p>
+      <div id="lbForm" hidden><input id="lbName" maxlength="12" placeholder="Name or username" autocomplete="off"><button id="lbSave">Save my time</button></div>
       <div class="row"><button id="go">Play again</button><button id="mHome" class="ghost">Home</button></div>
     </div>
     <div class="panel" id="pLeader" hidden>
@@ -426,7 +427,8 @@ const UPDATES=[
   ["p","The version number now shows next to the title on the home screen."],
   ["p","The secret weapon now fires 6.8 bullets per second."],
   ["m","The whole game is now pixel art! Chunky pixels, a pixel font and square buttons everywhere."],
-  ["m","The leaderboard is now global! See the fastest times in the whole world, or switch to just your own device."]];
+  ["m","The leaderboard is now global! See the fastest times in the whole world, or switch to just your own device."],
+  ["p","New congratulations message when you beat all 10 levels, and it asks what name you want on the leaderboard."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -498,10 +500,10 @@ function start(){
 function end(win){
   hud.textContent='Level '+S.wave+' of '+WAVES+' · Castle '+Math.round((S.castle??CASTLE_HP)/CASTLE_HP*100)+'%';
   S.mode=win?'win':'lose';
-  ot.textContent=win?'You win!':'Game over';
-  om.textContent=win?'All '+WAVES+' levels cleared and King blob is beaten. The cardboard castle is safe.':(S.why==='king'?'King blob smashed straight into your cardboard castle':'Your cardboard castle fell apart')+' on level '+S.wave+' of '+WAVES+'. Try again!';
+  ot.textContent=win?'Congratulations!':'Game over';
+  om.textContent=win?"You beat all 10 levels and defeated the mighty King blob! The blobs have fled the desert and your cardboard castle is safe. You're a true cat hero!":(S.why==='king'?'King blob smashed straight into your cardboard castle':'Your cardboard castle fell apart')+' on level '+S.wave+' of '+WAVES+'. Try again!';
   // leaderboard (Oli): a win records how long the whole run took, paused time not counted
-  const lf=document.getElementById('lbForm');lf.hidden=!win;
+  const lf=document.getElementById('lbForm');lf.hidden=!win;document.getElementById('lbAsk').hidden=!win;
   if(win){om.textContent+=' Your time: '+fmtTime(S.time||0)+'.';LB_PENDING={t:S.time||0,gun:S.gun,skin:SEL.skin};document.getElementById('lbName').value=store.get('catdef-name','')}
   show('pEnd');
   if(win)document.getElementById('lbName').focus();
