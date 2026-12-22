@@ -5,28 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cat Defence</title>
 <meta name="claude:search" content="A small arcade shooting game where an orange cat with a fire gun defends its cardboard box castle on the left edge of a desert from waves of purple axe-wielding blobs. Move the cat up and down with the arrow keys and press space to shoot fire across the field. Axe, sword, archer, shield and armour blobs each take several hits, a crowned king blob waits on the last level, and TNT blobs run across the field to be blown up. Clear all ten levels before a blob reaches your side to win. Similar to lane defence and shoot-em-up games.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>/* Jersey 10 (Oli: pixel font with clearer numbers), sized up to match the old font */
+@font-face{font-family:"Jersey 10";src:url(https://fonts.gstatic.com/s/jersey10/v4/GftH7vZKsggXMf9n_J5n_5jh.woff2) format("woff2");size-adjust:118%;font-display:swap}</style>
 <style>
 :root{color-scheme:light dark;--bg:#3a1d10;--ink:#fff4e0;--acc:#ff8a1f}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pixelify Sans,system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Jersey 10",system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center}
 header{width:100%;max-width:1000px;padding:18px 16px 8px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
-h1{font:400 clamp(32px,6vw,48px)/1.05 "Pixelify Sans",Pixelify Sans,sans-serif;margin:0;color:var(--acc);letter-spacing:.02em}
+h1{font:400 clamp(32px,6vw,48px)/1.05 "Jersey 10","Jersey 10",sans-serif;margin:0;color:var(--acc);letter-spacing:.02em}
 #hud{font-weight:800;font-size:17px}
 .wrap{width:100%;max-width:1000px;padding:0 16px;position:relative}
 canvas{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 10px 40px #0008;background:#dc9f55;touch-action:none}
 #over{position:absolute;inset:0 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;border-radius:14px;background:#2a140acc}
 #over[hidden]{display:none}
 #over.inside{background:#2a140a40}
-#over h2{font:400 clamp(36px,8vw,64px)/1 "Pixelify Sans",sans-serif;margin:0;color:var(--acc)}
+#over h2{font:400 clamp(36px,8vw,64px)/1 "Jersey 10",sans-serif;margin:0;color:var(--acc)}
 #over p{margin:0;max-width:34em;padding:0 16px}
 #over{overflow:auto;padding:16px 0;justify-content:safe center}
 /* menus are laid out at laptop size (968px wide) and scaled with the canvas, so everything is the same size on a phone (Oli) */
 #over{inset:auto;top:0;left:16px;width:968px;height:544.5px;transform-origin:0 0}
-#revealTitle .rar{font:800 14px Pixelify Sans,sans-serif;text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:2px 10px}
-#revealCv{width:min(520px,90%);height:auto;box-shadow:none;background:transparent}.opt.newone{cursor:default}.opt.newone canvas{filter:brightness(0) opacity(.85)}.unlockBtn{margin-top:4px;min-height:0;padding:4px 18px;font-size:15px;animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.08)}}#pGun .opts{gap:8px}.stat{display:flex;align-items:center;gap:4px;width:100%;font:700 10px Pixelify Sans,sans-serif}.stat em{font-style:normal;white-space:nowrap}.stat em:first-child{width:50px;text-align:left}.stat em:last-child{width:28px;text-align:right}.track{flex:1;height:7px;background:#0002;border-radius:4px;overflow:hidden}.track span{display:block;height:100%;border-radius:4px}#pGun .opt small u{text-decoration:none;font-weight:800;font-size:10px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}#pGun .opt canvas{width:84px!important}#pGun h2{font-size:clamp(28px,4.5vw,40px)}#pGun{gap:10px}.opt .rar{font:800 11px Pixelify Sans,sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.06em;background:#3a1d10;color:#fff4e0;border-radius:999px;padding:0 8px;align-self:flex-start}#pGun .opt{width:140px;padding:4px 4px 6px}#pGun .opt canvas{width:120px}#pGun .opt small{font-size:11px;line-height:1.25}
-#pSkin .opts{gap:8px;padding:0}.sects{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:center;align-items:flex-start;padding:0 12px}.sect{display:flex;flex-direction:column;gap:6px;background:#3a1d1055;border-radius:16px;padding:6px 10px 10px}.sect h3{margin:0;font:400 22px "Pixelify Sans",sans-serif;color:#ffd23f;text-align:center;letter-spacing:.03em}.sect:first-child .opts{max-width:552px}.sect:last-child .opts{max-width:328px}#pSkin .opt{width:104px;padding:4px 4px 6px}#pSkin .opt canvas{width:92px}#pSkin .opt small{font-size:11px;line-height:1.25}#pSkin h2,#pBadges h2{font-size:clamp(30px,5vw,44px)}
+#revealTitle .rar{font:400 14px "Jersey 10",sans-serif;text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:2px 10px}
+#revealCv{width:min(520px,90%);height:auto;box-shadow:none;background:transparent}.opt.newone{cursor:default}.opt.newone canvas{filter:brightness(0) opacity(.85)}.unlockBtn{margin-top:4px;min-height:0;padding:4px 18px;font-size:15px;animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.08)}}#pGun .opts{gap:8px}.stat{display:flex;align-items:center;gap:4px;width:100%;font:400 10px "Jersey 10",sans-serif}.stat em{font-style:normal;white-space:nowrap}.stat em:first-child{width:50px;text-align:left}.stat em:last-child{width:28px;text-align:right}.track{flex:1;height:7px;background:#0002;border-radius:4px;overflow:hidden}.track span{display:block;height:100%;border-radius:4px}#pGun .opt small u{text-decoration:none;font-weight:800;font-size:10px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}#pGun .opt canvas{width:84px!important}#pGun h2{font-size:clamp(28px,4.5vw,40px)}#pGun{gap:10px}.opt .rar{font:400 11px "Jersey 10",sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.06em;background:#3a1d10;color:#fff4e0;border-radius:999px;padding:0 8px;align-self:flex-start}#pGun .opt{width:140px;padding:4px 4px 6px}#pGun .opt canvas{width:120px}#pGun .opt small{font-size:11px;line-height:1.25}
+#pSkin .opts{gap:8px;padding:0}.sects{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:center;align-items:flex-start;padding:0 12px}.sect{display:flex;flex-direction:column;gap:6px;background:#3a1d1055;border-radius:16px;padding:6px 10px 10px}.sect h3{margin:0;font:400 22px "Jersey 10",sans-serif;color:#ffd23f;text-align:center;letter-spacing:.03em}.sect:first-child .opts{max-width:552px}.sect:last-child .opts{max-width:328px}#pSkin .opt{width:104px;padding:4px 4px 6px}#pSkin .opt canvas{width:92px}#pSkin .opt small{font-size:11px;line-height:1.25}#pSkin h2,#pBadges h2{font-size:clamp(30px,5vw,44px)}
 .panel{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
 .panel[hidden]{display:none}
 .menu{display:flex;flex-direction:column;gap:12px;width:min(260px,80%)}
@@ -37,31 +37,31 @@ canvas{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 10px
 .opts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:0 12px}
 .opt{display:flex;flex-direction:column;align-items:center;gap:2px;width:170px;padding:8px 8px 10px;border-radius:14px;background:#f2c77a;color:#3a1d10;border:3px solid transparent;min-height:0;font-size:16px}
 .opt canvas{width:150px;height:auto;box-shadow:none;background:transparent;border-radius:0}
-.opt small{font:600 13px Pixelify Sans,sans-serif}
+.opt small{font:400 13px "Jersey 10",sans-serif}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;width:100%;max-width:900px;padding:0 12px}
 .badge{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:#f2c77a;color:#3a1d10;text-align:start}
-.medal{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:400 20px "Pixelify Sans",sans-serif;border:4px solid #0003;color:#3a1d10}
-.badge b{display:block;font-size:16px;line-height:1.2}.badge small{display:block;font:600 13px/1.3 Pixelify Sans,sans-serif}
+.medal{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:400 20px "Jersey 10",sans-serif;border:4px solid #0003;color:#3a1d10}
+.badge b{display:block;font-size:16px;line-height:1.2}.badge small{display:block;font:600 13px/1.3 "Jersey 10",sans-serif}
 .pips{display:flex;gap:4px;margin-top:4px}.pips i{width:22px;height:6px;border-radius:3px;background:#3a1d1033}
 #pauseBtn{position:absolute;top:4px;right:24px;transform-origin:100% 0;font-size:14px;min-height:0;padding:3px 14px;border-radius:999px}
 #pauseBtn[hidden]{display:none}
 #mLog{position:absolute;top:12px;left:28px;font-size:15px;min-height:44px;padding:0 18px}
 #logList{display:flex;flex-direction:column;gap:8px;width:min(640px,92%);max-height:340px;overflow-y:auto;padding:4px 8px;text-align:left}
 .upd{display:flex;gap:12px;align-items:center;background:#f2c77a;color:#3a1d10;border-radius:12px;padding:8px 12px}
-.upd b{flex:none;min-width:58px;text-align:center;border-radius:999px;padding:2px 10px;background:#3a1d10;color:#fff4e0;font:800 14px Pixelify Sans,sans-serif}
-.upd span{font:600 14px/1.35 Pixelify Sans,sans-serif}
-.upd.big{background:#ffd23f;padding:14px 14px;border:3px solid #fff}.upd.big b{font:400 26px "Pixelify Sans",sans-serif;background:#e8453c;min-width:74px}.upd.big span{font:800 17px/1.35 Pixelify Sans,sans-serif}
-.upd.mid{background:#ffe0a8}.upd.mid b{font:800 18px Pixelify Sans,sans-serif;background:#ff8a1f;color:#3a1d10}.upd.mid span{font:700 15px/1.35 Pixelify Sans,sans-serif}
+.upd b{flex:none;min-width:58px;text-align:center;border-radius:999px;padding:2px 10px;background:#3a1d10;color:#fff4e0;font:400 14px "Jersey 10",sans-serif}
+.upd span{font:600 14px/1.35 "Jersey 10",sans-serif}
+.upd.big{background:#ffd23f;padding:14px 14px;border:3px solid #fff}.upd.big b{font:400 26px "Jersey 10",sans-serif;background:#e8453c;min-width:74px}.upd.big span{font:800 17px/1.35 "Jersey 10",sans-serif}
+.upd.mid{background:#ffe0a8}.upd.mid b{font:400 18px "Jersey 10",sans-serif;background:#ff8a1f;color:#3a1d10}.upd.mid span{font:700 15px/1.35 "Jersey 10",sans-serif}
 .upd.small{padding:5px 12px}.upd.small span{font-size:13px}
-.logKey{font:700 13px Pixelify Sans,sans-serif;margin:0}
+.logKey{font:400 13px "Jersey 10",sans-serif;margin:0}
 #mReset{position:absolute;top:12px;right:28px;font-size:15px;min-height:44px;padding:0 18px}
 #rYes{background:#e8453c;color:#fff}
-.opt.locked{opacity:.6;cursor:not-allowed}.opt.secret{opacity:1}.qmark{font:400 64px/1 "Pixelify Sans",sans-serif;color:#7a1010;margin:14px 0 18px;text-shadow:0 3px 0 #fff6}.opt.locked canvas{filter:brightness(0) opacity(.45)}
+.opt.locked{opacity:.6;cursor:not-allowed}.opt.secret{opacity:1}.qmark{font:400 64px/1 "Jersey 10",sans-serif;color:#7a1010;margin:14px 0 18px;text-shadow:0 3px 0 #fff6}.opt.locked canvas{filter:brightness(0) opacity(.45)}
 .opt[aria-pressed=true]{border-color:#fff;background:#ffd99a;box-shadow:0 0 0 3px var(--acc)}
-button{font:800 18px Pixelify Sans,sans-serif;min-height:48px;padding:0 26px;border:0;border-radius:999px;background:var(--acc);color:#3a1d10;cursor:pointer}
+button{font:400 18px "Jersey 10",sans-serif;min-height:48px;padding:0 26px;border:0;border-radius:999px;background:var(--acc);color:#3a1d10;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .keys{padding:14px 16px 24px;max-width:1000px;width:100%;display:flex;flex-wrap:wrap;gap:10px 22px;font-size:16px}
-kbd{display:inline-block;min-width:30px;padding:2px 8px;border-radius:6px;background:#fff2;border-bottom:3px solid #0006;font:800 14px Pixelify Sans,sans-serif;text-align:center}
+kbd{display:inline-block;min-width:30px;padding:2px 8px;border-radius:6px;background:#fff2;border-bottom:3px solid #0006;font:400 14px "Jersey 10",sans-serif;text-align:center}
 #pad{display:none;gap:10px;padding:0 16px 20px;width:100%;max-width:1000px}
 #pad button{flex:1;min-height:60px;font-size:20px}
 @media (hover:none){#pad{display:flex}}
@@ -94,19 +94,20 @@ button,canvas,.opt,#pad{-webkit-user-select:none;user-select:none;-webkit-touch-
 #pSkin .sect:last-child .opt::after{background:#5a7bd6}
 #pLog #logList{max-height:300px}
 #lbForm{display:flex;gap:10px;justify-content:center}#lbForm[hidden]{display:none}
-#lbName{font:800 18px Pixelify Sans,sans-serif;padding:8px 14px;border-radius:999px;border:3px solid #ff8a1f;background:#fff4e0;color:#3a1d10;width:200px}
+#lbName{font:400 18px "Jersey 10",sans-serif;padding:8px 14px;border-radius:999px;border:3px solid #ff8a1f;background:#fff4e0;color:#3a1d10;width:200px}
 #lbList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;width:min(560px,92%)}
-.lb{display:flex;align-items:center;gap:12px;background:#f2c77a;color:#3a1d10;border-radius:12px;padding:6px 14px;font:700 15px Pixelify Sans,sans-serif;position:relative}
+.lb{display:flex;align-items:center;gap:12px;background:#f2c77a;color:#3a1d10;border-radius:12px;padding:6px 14px;font:400 15px "Jersey 10",sans-serif;position:relative}
 .lb b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#3a1d10;color:#fff4e0;flex:none}
-.lb span{flex:1;text-align:left;font-weight:800}.lb em{font-style:normal;font-size:12px;opacity:.75}.lb strong{font:400 20px "Pixelify Sans",sans-serif;min-width:80px;text-align:right}
+.lb span{flex:1;text-align:left;font-weight:800}.lb em{font-style:normal;font-size:12px;opacity:.75}.lb strong{font:400 20px "Jersey 10",sans-serif;min-width:80px;text-align:right}
 .lbTabs{margin:0}.lbTabs button{padding:6px 18px;font-size:16px}
 #pLeader h2{margin:0}#pLeader .logKey{margin:2px 0}#lbList{gap:5px}#pLeader .lb{padding:1px 14px;font-size:14px}#pLeader .lb b{width:22px;height:22px;font-size:12px}#pLeader .lb strong{font-size:17px}#pLeader .back{margin-top:6px}
 .lb.top0 b{background:#ffd23f;color:#3a1d10}.lb.top1 b{background:#c9ced6;color:#3a1d10}.lb.top2 b{background:#cd7f32}.lb.empty{justify-content:center}
 .lb::after{content:"";position:absolute;left:-6px;right:-6px;bottom:-5px;height:4px;border-radius:2px;background:#d4a017}
 input{-webkit-user-select:text;user-select:text;touch-action:auto}
 #hud:empty{display:none}
-.ver{font:800 16px Pixelify Sans,sans-serif;color:#fff4e0;opacity:.85;vertical-align:middle;letter-spacing:.02em}
+.ver{font:400 16px "Jersey 10",sans-serif;color:#fff4e0;opacity:.85;vertical-align:middle;letter-spacing:.02em}
 /* pixel-art look (Oli): square corners, chunky pixel borders, crisp scaling */
+*{font-synthesis:none}
 canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 *{border-radius:0!important}
 button{box-shadow:inset -4px -4px 0 #0003,inset 4px 4px 0 #fff5}
@@ -428,7 +429,8 @@ const UPDATES=[
   ["p","The secret weapon now fires 6.8 bullets per second."],
   ["m","The whole game is now pixel art! Chunky pixels, a pixel font and square buttons everywhere."],
   ["m","The leaderboard is now global! See the fastest times in the whole world, or switch to just your own device."],
-  ["p","New congratulations message when you beat all 10 levels, and it asks what name you want on the leaderboard."]];
+  ["p","New congratulations message when you beat all 10 levels, and it asks what name you want on the leaderboard."],
+  ["p","New pixel font with much clearer numbers."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -734,9 +736,9 @@ function scene(){
   g.fillStyle='#fbf1dc';g.beginPath();g.arc(690,360,9,0,6.28);g.fill();g.fillRect(684,364,12,7);
   g.fillStyle='#6b4423';g.beginPath();g.arc(686,359,2.5,0,6.28);g.arc(694,359,2.5,0,6.28);g.fill();
   g.fillStyle='#0004';g.fillRect(0,0,W,TOP-6);
-  g.fillStyle='#fff4e0';g.font='800 15px Pixelify Sans,sans-serif';
+  g.fillStyle='#fff4e0';g.font='400 15px "Jersey 10",sans-serif';
   castle();
-  g.fillStyle='#fff4e0';g.font='800 15px Pixelify Sans,sans-serif';g.textAlign='right';g.fillText('BLOBS INCOMING →',W-130,24);g.textAlign='left';
+  g.fillStyle='#fff4e0';g.font='400 15px "Jersey 10",sans-serif';g.textAlign='right';g.fillText('BLOBS INCOMING →',W-130,24);g.textAlign='left';
 }
 
 // inside the cardboard castle: the home screen background
@@ -774,7 +776,7 @@ function inside(){
   g.fillStyle='#b070f0';g.beginPath();g.ellipse(0,6,24,20,0,0,6.28);g.fill();
   g.fillStyle='#fff';g.beginPath();g.arc(-8,2,5,0,6.28);g.arc(8,2,5,0,6.28);g.fill();
   g.strokeStyle='#e8453c';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(-28,-22);g.lineTo(28,34);g.moveTo(28,-22);g.lineTo(-28,34);g.stroke();
-  g.fillStyle='#3a1d10';g.font='800 11px Pixelify Sans,sans-serif';g.textAlign='center';g.fillText('NO BLOBS!',0,38);g.restore();g.textAlign='left';
+  g.fillStyle='#3a1d10';g.font='400 11px "Jersey 10",sans-serif';g.textAlign='center';g.fillText('NO BLOBS!',0,38);g.restore();g.textAlign='left';
   // little shelf with fish and a trophy
   g.fillStyle='#8a5a2b';g.fillRect(830,230,110,8);
   g.fillStyle='#ffd23f';g.beginPath();g.moveTo(850,206);g.lineTo(870,206);g.lineTo(866,220);g.lineTo(854,220);g.closePath();g.fill();g.fillRect(857,220,6,6);g.fillRect(852,226,16,4);
@@ -798,7 +800,7 @@ function inside(){
   g.strokeStyle='#9aa3ad';g.beginPath();g.moveTo(626,H-30);g.quadraticCurveTo(612,H-24,604,H-34);g.stroke();
   // light from the doorway on the right
   g.fillStyle='#ffe9b022';g.beginPath();g.moveTo(W,H/2-110);g.lineTo(W,H-120);g.lineTo(W-120,H-120);g.closePath();g.fill();
-  g.fillStyle='#3a1d10';g.font='400 22px "Pixelify Sans",sans-serif';g.fillStyle='#8a5a2b';g.beginPath();g.roundRect(830,166,108,34,6);g.fill();g.fillStyle='#ffd23f';g.fillText('CAT HQ',846,192);
+  g.fillStyle='#3a1d10';g.font='400 22px "Jersey 10",sans-serif';g.fillStyle='#8a5a2b';g.beginPath();g.roundRect(830,166,108,34,6);g.fill();g.fillStyle='#ffd23f';g.fillText('CAT HQ',846,192);
 }
 // ---- rooms inside the castle (Oli): weapons to the left, trophy shelf below, cushion fort above, notice board for the log ----
 let ROOM='hq',BOARD=-1;const CAM={x:0,y:0,t:0},ROOM_POS={hq:[0,0],weapons:[-W,0],badges:[0,H],cats:[0,-H]},ROOM_OF={pGun:'weapons',pBadges:'badges',pSkin:'cats',pLeader:'badges'};
@@ -815,7 +817,7 @@ function weaponRoom(){
   // floor with ammo crates
   g.fillStyle='#8a5a2b';g.fillRect(0,H-70,W,70);g.strokeStyle='#6b4423';g.lineWidth=3;g.beginPath();g.moveTo(0,H-70);g.lineTo(W,H-70);g.stroke();
   for(const [x,w2,h2] of[[40,90,60],[120,70,46],[W-150,110,64]]){g.fillStyle='#c8955a';g.fillRect(x,H-20-h2,w2,h2);g.strokeStyle='#8a5a2b';g.lineWidth=3;g.strokeRect(x,H-20-h2,w2,h2);g.beginPath();g.moveTo(x,H-20-h2);g.lineTo(x+w2,H-20);g.stroke()}
-  g.fillStyle='#3a1d10';g.font='800 13px Pixelify Sans,sans-serif';g.fillText('AMMO',W-122,H-46);
+  g.fillStyle='#3a1d10';g.font='400 13px "Jersey 10",sans-serif';g.fillText('AMMO',W-122,H-46);
 }
 function trophyRoom(){
   // dark wooden panelling
@@ -873,7 +875,7 @@ function castleWall(){
 function castleBar(){
   const hp=S?(S.castle??CASTLE_HP):CASTLE_HP,pct=Math.round(hp/CASTLE_HP*100);
   const x=CASTLE+28,y=10,w=150;
-  g.fillStyle='#fff4e0';g.font='800 15px Pixelify Sans,sans-serif';g.fillText('Castle '+pct+'%',x,26);
+  g.fillStyle='#fff4e0';g.font='400 15px "Jersey 10",sans-serif';g.fillText('Castle '+pct+'%',x,26);
   g.fillStyle='#3a1d10cc';g.beginPath();g.roundRect(x+100,y+4,w+4,16,8);g.fill();
   g.fillStyle=pct>50?'#5fd35a':pct>25?'#ffc02e':'#ff4a3a';g.beginPath();g.roundRect(x+102,y+6,w*hp/CASTLE_HP,12,6);g.fill();
 }
@@ -917,7 +919,7 @@ function castleBody(){
     g.fillStyle='#3a1d10';g.beginPath();g.arc(22,ty-33,2.5,0,6.28);g.fill();
     g.lineWidth=2;g.strokeStyle='#8a5a2b';
   }
-  g.save();g.translate(w/2+2,H/2-70);g.rotate(-Math.PI/2);g.fillStyle='#8a5a2b';g.font='800 12px Pixelify Sans,sans-serif';g.textAlign='center';g.fillText('THIS SIDE UP ↑',0,0);g.restore();
+  g.save();g.translate(w/2+2,H/2-70);g.rotate(-Math.PI/2);g.fillStyle='#8a5a2b';g.font='400 12px "Jersey 10",sans-serif';g.textAlign='center';g.fillText('THIS SIDE UP ↑',0,0);g.restore();
   g.textAlign='left';
 }
 
@@ -1013,7 +1015,7 @@ function cat(y,skin=SEL.skin,gun=S?.gun||SEL.gun,up=S?.up,noGun=false,dx=0){
     g.fillStyle=K.hatDk;g.beginPath();g.ellipse(4,-37,29,7,0,0,6.28);g.fill();
     g.fillStyle=K.hat;g.beginPath();g.ellipse(4,-38,27,5.5,0,0,6.28);g.fill();
   }
-  if(K.acc==='tape'){g.fillStyle='#e0c08acc';g.fillRect(0,-40,8,44);g.fillStyle='#8a5a2b';g.font='800 7px Pixelify Sans,sans-serif';g.fillText('FRAGILE',-12,30)}
+  if(K.acc==='tape'){g.fillStyle='#e0c08acc';g.fillRect(0,-40,8,44);g.fillStyle='#8a5a2b';g.font='400 7px "Jersey 10",sans-serif';g.fillText('FRAGILE',-12,30)}
   }
   if(!noGun){
   // gun
@@ -1201,7 +1203,7 @@ function blob(b){
     g.beginPath();g.ellipse(0,0,13,20,0,0,6.28);g.fill();g.stroke();
     g.fillStyle='#d4a017';g.beginPath();g.arc(0,0,4,0,6.28);g.fill();
     g.restore();
-    if(b.block>0){g.fillStyle='#3a1d10';g.font='800 13px Pixelify Sans,sans-serif';g.textAlign='center';g.fillText('Blocked!',-R-6,-R+2);g.textAlign='left'}
+    if(b.block>0){g.fillStyle='#3a1d10';g.font='400 13px "Jersey 10",sans-serif';g.textAlign='center';g.fillText('Blocked!',-R-6,-R+2);g.textAlign='left'}
   }
   if(b.flash>0){g.fillStyle='#ffffffaa';g.beginPath();g.ellipse(0,0,R+sq,R-sq,0,0,6.28);g.fill()}
   // hand
@@ -1210,7 +1212,7 @@ function blob(b){
   const bw=46,fr=Math.max(0,b.hp/b.max);
   g.fillStyle='#3a1d10cc';g.beginPath();g.roundRect(-bw/2-2,-R-22,bw+4,10,5);g.fill();
   g.fillStyle=fr>.5?'#5fd35a':fr>.25?'#ffc02e':'#ff4a3a';g.beginPath();g.roundRect(-bw/2,-R-20,bw*fr,6,3);g.fill();
-  g.fillStyle='#3a1d10';g.font='800 12px Pixelify Sans,sans-serif';g.textAlign='center';g.fillText(Math.max(0,b.hp)+'',0,-R-26);g.textAlign='left';
+  g.fillStyle='#3a1d10';g.font='400 12px "Jersey 10",sans-serif';g.textAlign='center';g.fillText(Math.max(0,b.hp)+'',0,-R-26);g.textAlign='left';
   g.restore();
 }
 
@@ -1229,7 +1231,7 @@ function tnt(n){
   g.save();g.translate(0,-34);
   g.fillStyle='#d62828';for(const x of[-12,-4,4]){g.beginPath();g.roundRect(x,-8,8,22,2);g.fill()}
   g.fillStyle='#3a1d10';g.fillRect(-13,0,26,4);
-  g.fillStyle='#fff';g.font='800 9px Pixelify Sans,sans-serif';g.textAlign='center';g.fillText('TNT',0,-10);g.textAlign='left';
+  g.fillStyle='#fff';g.font='400 9px "Jersey 10",sans-serif';g.textAlign='center';g.fillText('TNT',0,-10);g.textAlign='left';
   g.strokeStyle='#3a1d10';g.lineWidth=2;g.beginPath();g.moveTo(0,-8);g.quadraticCurveTo(6,-16,10,-20);g.stroke();
   g.fillStyle=Math.sin(t*40)>0?'#ffe14a':'#ff7a1a';g.beginPath();g.arc(10,-21,4,0,6.28);g.fill();
   g.restore();
@@ -1280,17 +1282,17 @@ function draw(){
   if(S.stun>0){
     g.fillStyle='#ffe14a';
     for(let i=0;i<3;i++){const a=t*6+i*2.09;g.beginPath();g.arc(CASTLE+42+Math.cos(a)*26,S.cat.y-58+Math.sin(a)*7,5,0,6.28);g.fill()}
-    g.font='800 15px Pixelify Sans,sans-serif';g.fillStyle='#3a1d10';g.fillText('Stunned!',CASTLE+12,S.cat.y-72);
+    g.font='400 15px "Jersey 10",sans-serif';g.fillStyle='#3a1d10';g.fillText('Stunned!',CASTLE+12,S.cat.y-72);
   }
   if(S.mode==='play'&&S.banner>0){
     g.globalAlpha=Math.min(1,S.banner*1.5);
-    g.textAlign='center';g.font='400 64px "Pixelify Sans",sans-serif';
+    g.textAlign='center';g.font='400 64px "Jersey 10",sans-serif';
     g.lineWidth=8;g.strokeStyle='#3a1d10';g.strokeText('Level '+S.wave,W/2,H/2);
     g.fillStyle='#ff8a1f';g.fillText('Level '+S.wave,W/2,H/2);
-    g.font='800 20px Pixelify Sans,sans-serif';g.fillStyle='#3a1d10';
+    g.font='400 20px "Jersey 10",sans-serif';g.fillStyle='#3a1d10';
     g.fillText(({2:'Sword blobs join in!',3:'Archer blobs join in! Dodge their arrows',6:'Shield blobs join in! They block 30% of fire',8:'Armour blobs join in! 100 health',10:'King blob is coming!'})[S.wave]||S.blobs.length+' blobs incoming',W/2,H/2+40);
     if(S.wave===10&&!(STATS.kings>0)){
-      g.font='400 30px "Pixelify Sans",sans-serif';g.lineWidth=6;g.lineJoin='round';g.strokeStyle='#3a1d10';
+      g.font='400 30px "Jersey 10",sans-serif';g.lineWidth=6;g.lineJoin='round';g.strokeStyle='#3a1d10';
       const m='Defeat him to unlock a new cat: Grape!';
       g.strokeText(m,W/2,H/2+84);g.fillStyle='#ffd23f';g.fillText(m,W/2,H/2+84);
     }
@@ -1298,16 +1300,16 @@ function draw(){
   }
   if(S.toast&&S.toast.t>0){
     S.toast.t-=1/60;g.globalAlpha=Math.min(1,S.toast.t*2);
-    g.font='800 18px Pixelify Sans,sans-serif';const tw=g.measureText(S.toast.text).width+70;
+    g.font='400 18px "Jersey 10",sans-serif';const tw=g.measureText(S.toast.text).width+70;
     g.fillStyle='#3a1d10e6';g.beginPath();g.roundRect(W-tw-16,H-64,tw,44,22);g.fill();
     g.fillStyle=S.toast.c||'#ffd23f';g.beginPath();g.arc(W-tw+8,H-42,12,0,6.28);g.fill();
     g.fillStyle='#fff4e0';g.fillText(S.toast.text,W-tw+30,H-36);g.globalAlpha=1;
   }
   if(S.mode==='play'&&S.msg>0){
     g.globalAlpha=Math.min(1,S.msg*1.5);g.textAlign='center';
-    g.font='400 44px "Pixelify Sans",sans-serif';g.lineWidth=7;g.strokeStyle='#3a1d10';
+    g.font='400 44px "Jersey 10",sans-serif';g.lineWidth=7;g.strokeStyle='#3a1d10';
     g.strokeText('King blob defeated!',W/2,H/2-10);g.fillStyle='#ffd23f';g.fillText('King blob defeated!',W/2,H/2-10);
-    g.font='800 20px Pixelify Sans,sans-serif';g.fillStyle='#3a1d10';if(S.firstKing)g.fillText('Grape cat unlocked! It is now in your cat choices',W/2,H/2+26);
+    g.font='400 20px "Jersey 10",sans-serif';g.fillStyle='#3a1d10';if(S.firstKing)g.fillText('Grape cat unlocked! It is now in your cat choices',W/2,H/2+26);
     g.textAlign='left';g.globalAlpha=1;
   }
 }

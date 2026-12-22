@@ -43,7 +43,7 @@ CASTLE_HP = 50
 # damage a blob does when it reaches the castle (king = instant game over)
 HIT = {"axe": 10, "armour": 10, "backup": 10, "sword": 15, "shield": 15, "bow": 0}
 
-PIXEL_FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "PixelifySans.ttf")
+PIXEL_FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Jersey10.ttf")  # pixel font with clear numbers (Oli)
 # global leaderboard (Oli): times are shared online through Supabase; the computer's own board still works offline
 SB_URL = "https://wmiwgrwdjooqwupdcyck.supabase.co"
 SB_KEY = "sb_publishable_72h2AHZnF1XiPqljm-0SJg_pzIhScRA"
@@ -156,6 +156,7 @@ UPDATES = [
     ("m", "The whole game is now pixel art! Chunky pixels, a pixel font and square buttons everywhere."),
     ("m", "The leaderboard is now global! See the fastest times in the whole world, or switch to just your own device."),
     ("p", "New congratulations message when you beat all 10 levels, and it asks what name you want on the leaderboard."),
+    ("p", "New pixel font with much clearer numbers."),
 ]
 
 
@@ -414,7 +415,7 @@ class Pen:
         key = (size, big)
         if key not in self.fonts:
             if os.path.exists(PIXEL_FONT):
-                f = pygame.font.Font(PIXEL_FONT, size)
+                f = pygame.font.Font(PIXEL_FONT, round(size * 1.18))  # sized up to match the old font
             else:
                 f = pygame.font.SysFont("arialblack,impact,arial" if big else "arial,helvetica", size, bold=True)
             self.fonts[key] = f
@@ -1933,7 +1934,7 @@ class Game:
         if self.lb_pending:  # a win: long message over two lines, then ask for a name
             words, lines = self.end_text.split(" "), [""]
             for w_ in words:
-                if p.font(16).size(lines[-1] + " " + w_)[0] > 760:
+                if p.font(16).size(lines[-1] + " " + w_)[0] > 680:
                     lines.append("")
                 lines[-1] = (lines[-1] + " " + w_).strip()
             for i, ln in enumerate(lines):
