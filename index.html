@@ -430,7 +430,8 @@ const UPDATES=[
   ["m","The whole game is now pixel art! Chunky pixels, a pixel font and square buttons everywhere."],
   ["m","The leaderboard is now global! See the fastest times in the whole world, or switch to just your own device."],
   ["p","New congratulations message when you beat all 10 levels, and it asks what name you want on the leaderboard."],
-  ["p","New pixel font with much clearer numbers."]];
+  ["p","New pixel font with much clearer numbers."],
+  ["p","The world leaderboard now shows which weapon each player used."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -514,22 +515,25 @@ const fmtTime=s=>Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0');
 let LB=[],LB_PENDING=null;try{LB=JSON.parse(store.get('catdef-leaderboard','[]'))}catch(e){}
 function saveTime(){
   if(!LB_PENDING)return;const n=(document.getElementById('lbName').value.trim()||'Mystery cat').slice(0,12);
-  store.set('catdef-name',n);LB.push({n,...LB_PENDING,d:new Date().toISOString().slice(0,10)});const t=LB_PENDING.t;LB_PENDING=null;
+  store.set('catdef-name',n);LB.push({n,...LB_PENDING,d:new Date().toISOString().slice(0,10)});const t=LB_PENDING.t,gun=LB_PENDING.gun;LB_PENDING=null;
   LB.sort((a,b)=>a.t-b.t);LB=LB.slice(0,10);store.set('catdef-leaderboard',JSON.stringify(LB));
-  LB_TAB='world';WORLD=[];WORLD_ERR=false;show('pLeader');WORLD=null;renderLeader();sendWorld(n,t).then(loadWorld);
+  LB_TAB='world';WORLD=[];WORLD_ERR=false;show('pLeader');WORLD=null;renderLeader();sendWorld(n,t,gun).then(loadWorld);
 }
 // global leaderboard (Oli): times are shared online through Supabase; the device board still works offline
 const SB_URL='https://wmiwgrwdjooqwupdcyck.supabase.co',SB_KEY='sb_publishable_72h2AHZnF1XiPqljm-0SJg_pzIhScRA';
 let LB_TAB='world',WORLD=null,WORLD_ERR=false,WORLD_SEQ=0;
-function sendWorld(n,t){
+function sendWorld(n,t,gun){
   if(!SB_URL.startsWith('http'))return Promise.resolve();
-  return fetch(SB_URL+'/rest/v1/scores',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({name:n,time:Math.round(t*10)/10})}).catch(()=>{});
+  const post=row=>fetch(SB_URL+'/rest/v1/scores',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row)});
+  const row={name:n,time:Math.round(t*10)/10};
+  // the weapon goes in the "gun" column; if the database doesn't have it yet, save the time without it
+  return post({...row,gun}).then(r=>r.ok?r:post(row)).catch(()=>{});
 }
 function loadWorld(){
   if(!SB_URL.startsWith('http')){WORLD_ERR=true;renderLeader();return}
   const seq=++WORLD_SEQ; // only the newest request may fill the board
-  fetch(SB_URL+'/rest/v1/scores?select=name,time&order=time.asc&limit=10',{headers:{apikey:SB_KEY}})
-    .then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(seq===WORLD_SEQ){WORLD=d.map(e=>({n:e.name,t:e.time}));WORLD_ERR=false}})
+  fetch(SB_URL+'/rest/v1/scores?select=*&order=time.asc&limit=10',{headers:{apikey:SB_KEY}})
+    .then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(seq===WORLD_SEQ){WORLD=d.map(e=>({n:e.name,t:e.time,gun:e.gun}));WORLD_ERR=false}})
     .catch(()=>{if(seq===WORLD_SEQ)WORLD_ERR=true}).finally(()=>{if(!document.getElementById('pLeader').hidden)renderLeader()});
 }
 function renderLeader(){

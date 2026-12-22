@@ -157,6 +157,7 @@ UPDATES = [
     ("m", "The leaderboard is now global! See the fastest times in the whole world, or switch to just your own device."),
     ("p", "New congratulations message when you beat all 10 levels, and it asks what name you want on the leaderboard."),
     ("p", "New pixel font with much clearer numbers."),
+    ("p", "The world leaderboard now shows which weapon each player used."),
 ]
 
 
@@ -1958,7 +1959,7 @@ class Game:
         if not self.lb_pending:
             return
         name = (self.lb_name.strip() or "Mystery cat")[:12]
-        lb_t = self.lb_pending["t"]
+        lb_t, lb_gun = self.lb_pending["t"], self.lb_pending["gun"]
         self.save.data["name"] = name
         lb = self.save.data.setdefault("leaderboard", [])
         lb.append(dict(n=name, **self.lb_pending))
@@ -1969,7 +1970,7 @@ class Game:
         self.lb_tab, self.world, self.world_err = "world", [], False
         self.go("leader")
         self.world = None
-        self.online(lambda: (self.send_world(name, lb_t), self.load_world_now()))
+        self.online(lambda: (self.send_world(name, lb_t, lb_gun), self.load_world_now()))
 
     def online(self, job):
         """Run a web request in the background so the game never freezes."""
@@ -1984,19 +1985,23 @@ class Game:
         with urllib.request.urlopen(req, timeout=8) as r:
             return r.read()
 
-    def send_world(self, name, t):
-        try:
-            self.sb("scores", json.dumps({"name": name, "time": round(t, 1)}).encode())
-        except Exception:
-            pass
+    def send_world(self, name, t, gun):
+        row = {"name": name, "time": round(t, 1)}
+        # the weapon goes in the "gun" column; if the database doesn't have it yet, save the time without it
+        for r in (dict(row, gun=gun), row):
+            try:
+                self.sb("scores", json.dumps(r).encode())
+                return
+            except Exception:
+                pass
 
     def load_world_now(self):
         self.world_seq = getattr(self, "world_seq", 0) + 1
         seq = self.world_seq  # only the newest request may fill the board
         try:
-            d = json.loads(self.sb("scores?select=name,time&order=time.asc&limit=10"))
+            d = json.loads(self.sb("scores?select=*&order=time.asc&limit=10"))
             if seq == self.world_seq:
-                self.world, self.world_err = [dict(n=e["name"], t=e["time"]) for e in d], False
+                self.world, self.world_err = [dict(n=e["name"], t=e["time"], gun=e.get("gun")) for e in d], False
         except Exception:
             if seq == self.world_seq:
                 self.world_err = True
