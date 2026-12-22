@@ -99,6 +99,8 @@ button,canvas,.opt,#pad{-webkit-user-select:none;user-select:none;-webkit-touch-
 .lb{display:flex;align-items:center;gap:12px;background:#f2c77a;color:#3a1d10;border-radius:12px;padding:6px 14px;font:700 15px Pixelify Sans,sans-serif;position:relative}
 .lb b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#3a1d10;color:#fff4e0;flex:none}
 .lb span{flex:1;text-align:left;font-weight:800}.lb em{font-style:normal;font-size:12px;opacity:.75}.lb strong{font:400 20px "Pixelify Sans",sans-serif;min-width:80px;text-align:right}
+.lbTabs{margin:0}.lbTabs button{padding:6px 18px;font-size:16px}
+#pLeader h2{margin:0}#pLeader .logKey{margin:2px 0}#lbList{gap:5px}#pLeader .lb{padding:1px 14px;font-size:14px}#pLeader .lb b{width:22px;height:22px;font-size:12px}#pLeader .lb strong{font-size:17px}#pLeader .back{margin-top:6px}
 .lb.top0 b{background:#ffd23f;color:#3a1d10}.lb.top1 b{background:#c9ced6;color:#3a1d10}.lb.top2 b{background:#cd7f32}.lb.empty{justify-content:center}
 .lb::after{content:"";position:absolute;left:-6px;right:-6px;bottom:-5px;height:4px;border-radius:2px;background:#d4a017}
 input{-webkit-user-select:text;user-select:text;touch-action:auto}
@@ -170,7 +172,8 @@ h1,h2,.sect h3{text-shadow:3px 3px 0 #3a1d10;letter-spacing:.04em}
     </div>
     <div class="panel" id="pLeader" hidden>
       <h2>Leaderboard</h2>
-      <p class="logKey">Fastest times to beat all 10 levels on this device</p>
+      <div class="row lbTabs"><button id="lbWorld">World</button><button id="lbMine" class="ghost">This device</button></div>
+      <p class="logKey" id="lbKey">Fastest times to beat all 10 levels</p>
       <ol id="lbList"></ol>
       <button class="back ghost">Back</button>
     </div>
@@ -326,7 +329,7 @@ function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
   if(id==='pGun')renderOpts('gunOpts',GUNS,'gun');
   if(id==='pBadges')renderBadges();
   if(id==='pLog')renderLog();
-  if(id==='pLeader')renderLeader();
+  if(id==='pLeader'){renderLeader();if(!WORLD||WORLD_ERR)loadWorld()}
   if(id==='pSkin')renderOpts('skinOpts',SKINS,'skin');
   const f=document.getElementById(id).querySelector('[aria-pressed=true],button');f?.focus();
 }
@@ -422,7 +425,8 @@ const UPDATES=[
   ["p","The level and timer no longer show on the home screen."],
   ["p","The version number now shows next to the title on the home screen."],
   ["p","The secret weapon now fires 6.8 bullets per second."],
-  ["m","The whole game is now pixel art! Chunky pixels, a pixel font and square buttons everywhere."]];
+  ["m","The whole game is now pixel art! Chunky pixels, a pixel font and square buttons everywhere."],
+  ["m","The leaderboard is now global! See the fastest times in the whole world, or switch to just your own device."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -506,12 +510,32 @@ const fmtTime=s=>Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0');
 let LB=[],LB_PENDING=null;try{LB=JSON.parse(store.get('catdef-leaderboard','[]'))}catch(e){}
 function saveTime(){
   if(!LB_PENDING)return;const n=(document.getElementById('lbName').value.trim()||'Mystery cat').slice(0,12);
-  store.set('catdef-name',n);LB.push({n,...LB_PENDING,d:new Date().toISOString().slice(0,10)});LB_PENDING=null;
-  LB.sort((a,b)=>a.t-b.t);LB=LB.slice(0,10);store.set('catdef-leaderboard',JSON.stringify(LB));show('pLeader');
+  store.set('catdef-name',n);LB.push({n,...LB_PENDING,d:new Date().toISOString().slice(0,10)});const t=LB_PENDING.t;LB_PENDING=null;
+  LB.sort((a,b)=>a.t-b.t);LB=LB.slice(0,10);store.set('catdef-leaderboard',JSON.stringify(LB));
+  LB_TAB='world';WORLD=[];WORLD_ERR=false;show('pLeader');WORLD=null;renderLeader();sendWorld(n,t).then(loadWorld);
+}
+// global leaderboard (Oli): times are shared online through Supabase; the device board still works offline
+const SB_URL='https://wmiwgrwdjooqwupdcyck.supabase.co',SB_KEY='sb_publishable_72h2AHZnF1XiPqljm-0SJg_pzIhScRA';
+let LB_TAB='world',WORLD=null,WORLD_ERR=false,WORLD_SEQ=0;
+function sendWorld(n,t){
+  if(!SB_URL.startsWith('http'))return Promise.resolve();
+  return fetch(SB_URL+'/rest/v1/scores',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({name:n,time:Math.round(t*10)/10})}).catch(()=>{});
+}
+function loadWorld(){
+  if(!SB_URL.startsWith('http')){WORLD_ERR=true;renderLeader();return}
+  const seq=++WORLD_SEQ; // only the newest request may fill the board
+  fetch(SB_URL+'/rest/v1/scores?select=name,time&order=time.asc&limit=10',{headers:{apikey:SB_KEY}})
+    .then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(seq===WORLD_SEQ){WORLD=d.map(e=>({n:e.name,t:e.time}));WORLD_ERR=false}})
+    .catch(()=>{if(seq===WORLD_SEQ)WORLD_ERR=true}).finally(()=>{if(!document.getElementById('pLeader').hidden)renderLeader()});
 }
 function renderLeader(){
   const el=document.getElementById('lbList'),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  el.innerHTML=LB.length?LB.map((e,i)=>'<li class="lb'+(i<3?' top'+i:'')+'"><b>'+(i+1)+'</b><span>'+esc(e.n)+'</span><em>'+(GUNS[e.gun]?.name||'')+'</em><strong>'+fmtTime(e.t)+'</strong></li>').join(''):'<li class="lb empty">No times yet. Beat all 10 levels to get on the board!</li>';
+  document.getElementById('lbWorld').className=LB_TAB==='world'?'':'ghost';document.getElementById('lbMine').className=LB_TAB==='mine'?'':'ghost';
+  document.getElementById('lbKey').textContent=LB_TAB==='world'?'Fastest times in the whole world to beat all 10 levels':'Fastest times to beat all 10 levels on this device';
+  const row=(e,i)=>'<li class="lb'+(i<3?' top'+i:'')+'"><b>'+(i+1)+'</b><span>'+esc(e.n)+'</span><em>'+(GUNS[e.gun]?.name||'')+'</em><strong>'+fmtTime(e.t)+'</strong></li>';
+  if(LB_TAB==='world'){
+    el.innerHTML=WORLD_ERR?'<li class="lb empty">Can\'t reach the world leaderboard right now. Check your internet!</li>':!WORLD?'<li class="lb empty">Loading...</li>':WORLD.length?WORLD.map(row).join(''):'<li class="lb empty">No times yet. Be the first in the world!</li>';
+  }else el.innerHTML=LB.length?LB.map(row).join(''):'<li class="lb empty">No times yet. Beat all 10 levels to get on the board!</li>';
 }
 
 function shoot(){
@@ -548,6 +572,8 @@ document.getElementById('mSkin').addEventListener('click',()=>show('pSkin'));
 document.getElementById('mBadges').addEventListener('click',()=>show('pBadges'));
 document.getElementById('mLeader').addEventListener('click',()=>show('pLeader'));
 document.getElementById('lbSave').addEventListener('click',saveTime);
+document.getElementById('lbWorld').addEventListener('click',()=>{LB_TAB='world';loadWorld();renderLeader()});
+document.getElementById('lbMine').addEventListener('click',()=>{LB_TAB='mine';renderLeader()});
 document.getElementById('mLog').addEventListener('click',()=>show('pLog'));
 document.getElementById('mReset').addEventListener('click',()=>show('pReset'));
 document.getElementById('rNo').addEventListener('click',()=>show('home'));

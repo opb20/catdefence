@@ -21,6 +21,8 @@ import json
 import math
 import os
 import random
+import threading
+import urllib.request
 
 import pygame
 import pygame.gfxdraw
@@ -42,6 +44,9 @@ CASTLE_HP = 50
 HIT = {"axe": 10, "armour": 10, "backup": 10, "sword": 15, "shield": 15, "bow": 0}
 
 PIXEL_FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "PixelifySans.ttf")
+# global leaderboard (Oli): times are shared online through Supabase; the computer's own board still works offline
+SB_URL = "https://wmiwgrwdjooqwupdcyck.supabase.co"
+SB_KEY = "sb_publishable_72h2AHZnF1XiPqljm-0SJg_pzIhScRA"
 PIX = 3                  # pixel-art block size
 SAVE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cat_defence_save.json")
 
@@ -149,6 +154,7 @@ UPDATES = [
     ("p", "The version number now shows next to the title on the home screen."),
     ("p", "The secret weapon now fires 6.8 bullets per second."),
     ("m", "The whole game is now pixel art! Chunky pixels, a pixel font and square buttons everywhere."),
+    ("m", "The leaderboard is now global! See the fastest times in the whole world, or switch to just your own device."),
 ]
 
 
@@ -468,6 +474,7 @@ class Game:
         self.inside_img = self.make_inside()
         self.weapon_img, self.trophy_img, self.fort_img = self.make_weapon_room(), self.make_trophy_room(), self.make_fort()
         self.lb_pending, self.lb_name = None, ""
+        self.lb_tab, self.world, self.world_err = "world", None, False
         self.room, self.cam, self.cam_t, self.board_t = "hq", [0.0, 0.0], 0.0, -1.0
         self.pan = -1.0
         self.log_scroll, self.log_max = 0, 0
@@ -1738,6 +1745,8 @@ class Game:
     def go(self, screen):
         self.screen = screen
         self.lb_pending = None  # leaving the win screen without saving skips the leaderboard
+        if screen == "leader" and (self.world is None or self.world_err):
+            self.load_world()
         if screen == "log":
             self.log_scroll = 0
         if screen in INSIDE_SCREENS:
@@ -1935,6 +1944,7 @@ class Game:
         if not self.lb_pending:
             return
         name = (self.lb_name.strip() or "Mystery cat")[:12]
+        lb_t = self.lb_pending["t"]
         self.save.data["name"] = name
         lb = self.save.data.setdefault("leaderboard", [])
         lb.append(dict(n=name, **self.lb_pending))
@@ -1942,20 +1952,70 @@ class Game:
         del lb[10:]
         self.save.write()
         self.lb_pending = None
+        self.lb_tab, self.world, self.world_err = "world", [], False
         self.go("leader")
+        self.world = None
+        self.online(lambda: (self.send_world(name, lb_t), self.load_world_now()))
+
+    def online(self, job):
+        """Run a web request in the background so the game never freezes."""
+        if SB_URL.startswith("http"):
+            threading.Thread(target=job, daemon=True).start()
+        else:
+            self.world_err = True
+
+    def sb(self, path, data=None):
+        headers = {"apikey": SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal"}
+        req = urllib.request.Request(SB_URL + "/rest/v1/" + path, data=data, headers=headers, method="POST" if data else "GET")
+        with urllib.request.urlopen(req, timeout=8) as r:
+            return r.read()
+
+    def send_world(self, name, t):
+        try:
+            self.sb("scores", json.dumps({"name": name, "time": round(t, 1)}).encode())
+        except Exception:
+            pass
+
+    def load_world_now(self):
+        self.world_seq = getattr(self, "world_seq", 0) + 1
+        seq = self.world_seq  # only the newest request may fill the board
+        try:
+            d = json.loads(self.sb("scores?select=name,time&order=time.asc&limit=10"))
+            if seq == self.world_seq:
+                self.world, self.world_err = [dict(n=e["name"], t=e["time"]) for e in d], False
+        except Exception:
+            if seq == self.world_seq:
+                self.world_err = True
+
+    def load_world(self):
+        self.world_err = False
+        self.online(self.load_world_now)
 
     def draw_leader(self):
         self.dim()
         p = self.p
         self.title("Leaderboard", 110)
-        p.text("Fastest times to beat all 10 levels on this computer", W / 2, 140, 14, CREAM, "center")
-        lb = self.save.data.get("leaderboard", [])
+        def tab(t):
+            self.lb_tab = t
+            if t == "world":
+                self.load_world()
+        self.button("World", W / 2 - 150, 122, 140, 34, lambda: tab("world"), self.lb_tab == "world")
+        self.button("This computer", W / 2 + 10, 122, 140, 34, lambda: tab("mine"), self.lb_tab == "mine")
+        if self.lb_tab == "world":
+            p.text("Fastest times in the whole world to beat all 10 levels", W / 2, 174, 14, CREAM, "center")
+            lb = self.world or []
+            empty = ("Can't reach the world leaderboard right now. Check your internet!" if self.world_err
+                     else "Loading..." if self.world is None else "No times yet. Be the first in the world!")
+        else:
+            p.text("Fastest times to beat all 10 levels on this computer", W / 2, 174, 14, CREAM, "center")
+            lb = self.save.data.get("leaderboard", [])
+            empty = "No times yet. Beat all 10 levels to get on the board!"
         if not lb:
-            p.text("No times yet. Beat all 10 levels to get on the board!", W / 2, 200, 17, CREAM, "center")
+            p.text(empty, W / 2, 230, 17, CREAM, "center")
         for i, e in enumerate(lb):
-            y = 154 + i * 30
-            p.rrect(W / 2 - 280, y, 560, 26, 9, "#f2c77a")
-            p.rect(W / 2 - 286, y + 26, 572, 3, "#d4a017")
+            y = 184 + i * 28
+            p.rrect(W / 2 - 280, y, 560, 24, 9, "#f2c77a")
+            p.rect(W / 2 - 286, y + 24, 572, 3, "#d4a017")
             p.circle(W / 2 - 262, y + 13, 11, ("#ffd23f", "#c9ced6", "#cd7f32")[i] if i < 3 else INK)
             p.text(str(i + 1), W / 2 - 262, y + 18, 13, INK if i < 3 else CREAM, "center")
             p.text(e["n"], W / 2 - 240, y + 19, 15, INK)
