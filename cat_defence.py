@@ -158,6 +158,7 @@ UPDATES = [
     ("p", "New congratulations message when you beat all 10 levels, and it asks what name you want on the leaderboard."),
     ("p", "New pixel font with much clearer numbers."),
     ("p", "The world leaderboard now shows which weapon each player used."),
+    ("p", "Wildfire Bow arrows now bypass shield blob shields."),
 ]
 
 
@@ -184,7 +185,7 @@ def versions():
 ABILITY = {"blaster": "Original, Simple, Effective.", "scatter": "Fires 3 bullets in a spread",
            "cannon": "Big bullets with big knockback", "minigun": "Sprays bullets, tiny knockback",
            "dynamite": "Explodes like a TNT blob, hurting every blob nearby", "awpaw": "Tiny bullet, so aim carefully",
-           "spear": "Does 35 damage to armour blobs and bypasses shield blob shields", "wildfire": "3 flaming arrows in a spread",
+           "spear": "Does 35 damage to armour blobs and bypasses shield blob shields", "wildfire": "3 flaming arrows in a spread that bypass shield blob shields",
            "clucker": "Lays 3 eggs in a row"}
 MAX_DMG, MAX_BPS = 40, 20
 
@@ -786,7 +787,7 @@ class Game:
                     f["hit"] = True
                     if f["dyn"]:
                         self.boom(f["x"], f["y"], True)
-                    elif b["kind"] == "shield" and not f.get("spear") and random.random() < .3:
+                    elif b["kind"] == "shield" and not f.get("spear") and not f.get("fire_arrow") and random.random() < .3:
                         b["block"] = .4
                         self.stat("blocked", 1)
                         for _ in range(5):
