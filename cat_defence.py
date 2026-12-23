@@ -69,8 +69,8 @@ GUNS = {
     # reward for gold on every badge (with Goldie): 3 flaming arrows, 10 damage each, Big Gun cooldown
     "wildfire": dict(name="Wildfire Bow", dmg=10, cool=.55, speed=640, size=1, shots=3, fire_arrow=True,
                      info="3 flaming arrows, 10 damage each, long cooldown", unlock="allgold", lock_msg="Get gold on every badge"),
-    # secret weapon (Oli): typing CHICKEN DEFENCE also unlocks the Clucker: 3 eggs in a row, 5 damage each, 6.8 eggs a second
-    "clucker": dict(name="The Clucker", dmg=5, cool=3 / 6.8, speed=680, size=1, shots=3, egg=True,
+    # secret weapon (Oli): typing CHICKEN DEFENCE also unlocks the Clucker: 3 eggs in a row, 5 damage each, 8 eggs a second
+    "clucker": dict(name="The Clucker", dmg=5, cool=3 / 8, speed=680, size=1, shots=3, egg=True,
                     info="3 eggs in a row, 5 damage each", unlock="chicken", lock_msg="Secret!"),
 }
 MINIGUN = GUNS["minigun"]
@@ -159,6 +159,7 @@ UPDATES = [
     ("p", "New pixel font with much clearer numbers."),
     ("p", "The world leaderboard now shows which weapon each player used."),
     ("p", "Wildfire Bow arrows now bypass shield blob shields."),
+    ("p", "The secret weapon now fires 8 bullets per second."),
 ]
 
 
