@@ -46,6 +46,15 @@ canvas{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 10px
 #pauseBtn{position:absolute;top:4px;right:24px;transform-origin:100% 0;font-size:14px;min-height:0;padding:3px 14px;border-radius:999px}
 #pauseBtn[hidden]{display:none}
 #mLog{position:absolute;top:12px;left:28px;font-size:15px;min-height:44px;padding:0 18px}
+#pRun{gap:8px}#pRun h2{margin:0}#pRun h3{margin:4px 0 0;color:#fff4e0;font-size:18px}
+#runInfo{display:flex;flex-direction:column;align-items:center;gap:6px;width:min(720px,94%)}
+.runTop{display:flex;gap:18px;align-items:center;background:#f2c77a;color:#3a1d10;padding:8px 18px;box-shadow:inset -3px -3px 0 #0002,inset 3px 3px 0 #fff4}
+#runCv{width:170px;height:120px;box-shadow:none;background:transparent}
+.runFacts{text-align:left}.runFacts p{margin:2px 0;font-size:16px}.runFacts .runPlace{font-size:19px}.runFacts .runPlace b{color:#b8430a}
+.splits{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%}
+.splits div{background:#f2c77a;color:#3a1d10;padding:4px 6px;box-shadow:inset -3px -3px 0 #0002,inset 3px 3px 0 #fff4}
+.splits small{display:block;font-size:12px;opacity:.75}.splits b{font-size:18px}.splits .best{background:#ffd23f;outline:3px solid #fff4e0}
+.lb.click{cursor:pointer}.lb.click:hover{filter:brightness(1.08)}
 #mCode{position:absolute;top:64px;left:28px;font-size:15px;min-height:44px;padding:0 18px}
 /* Use code (Oli): a safe drops into the middle of the castle; type a code on its screen to open it */
 .safe{position:relative;width:400px;height:280px;background:#2a2f36;border:6px solid #1b1f24;box-shadow:0 10px 0 #0006;perspective:900px;animation:safeDrop .6s cubic-bezier(.3,1.5,.6,1) both}
@@ -178,6 +187,11 @@ h1,h2,.sect h3{text-shadow:3px 3px 0 #3a1d10;letter-spacing:.04em}
         <div class="safeR"><div class="lcd"><input id="codeIn" maxlength="20" placeholder="Type a code" autocomplete="off" spellcheck="false"></div><div class="handle"></div></div>
         <p id="codeMsg">Type a code and open the safe</p></div></div>
       <div class="row"><button id="codeGo">Open safe</button><button class="back ghost">Back</button></div>
+    </div>
+    <div class="panel" id="pRun" hidden>
+      <h2 id="runTitle">Run</h2>
+      <div id="runInfo"></div>
+      <button id="runBack" class="ghost">Back to leaderboard</button>
     </div>
     <div class="panel" id="pLog" hidden>
       <h2>Update log</h2>
@@ -345,7 +359,7 @@ function renderBadges(){
   document.getElementById('badgeList').innerHTML=BADGES.map(b=>{const v=STATS[b.id]||0,n=tierOf(b,v),next=b.goals[n];
     return '<div class="badge"><div class="medal" style="background:'+TIERS[n][0]+'">'+TIERS[n][1]+'</div><div><b>'+b.name+' · '+TIERS[n][2]+'</b><small>'+b.what+': '+v+(next?' · '+TIERS[n+1][2]+' at '+next:' · Gold earned!')+'</small><small>Gold reward: '+(b.reward?(n===3?b.reward+' (unlocked!)':b.reward):'secret')+'</small><div class="pips">'+b.goals.map((g,i)=>'<i style="background:'+(i<n?TIERS[i+1][0]:'')+'" title="'+TIERS[i+1][2]+': '+g+'"></i>').join('')+'</div></div></div>'}).join('');
 }
-const panels=['home','pGun','pSkin','pBadges','pReset','pEnd','pPause','pReveal','pLog','pLeader','pCode'].map(i=>document.getElementById(i));
+const panels=['home','pGun','pSkin','pBadges','pReset','pEnd','pPause','pReveal','pLog','pLeader','pCode','pRun'].map(i=>document.getElementById(i));
 function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
   const paused=S&&S.mode==='pause'&&(id==='pPause'||id==='pBadges');
   // going back into the castle (e.g. Retreat to castle) throws the run away, so the leaderboard timer starts again from 0
@@ -464,7 +478,8 @@ const UPDATES=[
   ["p","The world leaderboard now shows which weapon each player used."],
   ["p","Wildfire Bow arrows now bypass shield blob shields."],
   ["p","The secret weapon now fires 8 bullets per second."],
-  ["m","New Use code button: a safe drops into the castle, type a secret code to open it! Leaderboards now show the top 100 times. Scroll down to see them all."]];
+  ["m","New Use code button: a safe drops into the castle, type a secret code to open it! Leaderboards now show the top 100 times. Scroll down to see them all."],
+  ["m","Click any run on the leaderboard to see its info page: weapon, cat, time on each level, and its place with that weapon."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -540,7 +555,7 @@ function end(win){
   om.textContent=win?"You beat all 10 levels and defeated the mighty King blob! The blobs have fled the desert and your cardboard castle is safe. You're a true cat hero!":(S.why==='king'?'King blob smashed straight into your cardboard castle':'Your cardboard castle fell apart')+' on level '+S.wave+' of '+WAVES+'. Try again!';
   // leaderboard (Oli): a win records how long the whole run took, paused time not counted
   const lf=document.getElementById('lbForm');lf.hidden=!win;document.getElementById('lbAsk').hidden=!win;
-  if(win){om.textContent+=' Your time: '+fmtTime(S.time||0)+'.';LB_PENDING={t:S.time||0,gun:S.gun,skin:SEL.skin};document.getElementById('lbName').value=store.get('catdef-name','')}
+  if(win){om.textContent+=' Your time: '+fmtTime(S.time||0)+'.';LB_PENDING={t:S.time||0,gun:S.gun,skin:SEL.skin,sp:S.splits||[]};document.getElementById('lbName').value=store.get('catdef-name','')}
   show('pEnd');
   if(win)document.getElementById('lbName').focus();
 }
@@ -548,35 +563,54 @@ const fmtTime=s=>Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0');
 let LB=[],LB_PENDING=null;try{LB=JSON.parse(store.get('catdef-leaderboard','[]'))}catch(e){}
 function saveTime(){
   if(!LB_PENDING)return;const n=(document.getElementById('lbName').value.trim()||'Mystery cat').slice(0,12);
-  store.set('catdef-name',n);LB.push({n,...LB_PENDING,d:new Date().toISOString().slice(0,10)});const t=LB_PENDING.t,gun=LB_PENDING.gun;LB_PENDING=null;
+  store.set('catdef-name',n);LB.push({n,...LB_PENDING,d:new Date().toISOString().slice(0,10)});const t=LB_PENDING.t,gun=LB_PENDING.gun,skin=LB_PENDING.skin,sp=LB_PENDING.sp;LB_PENDING=null;
   LB.sort((a,b)=>a.t-b.t);LB=LB.slice(0,100);store.set('catdef-leaderboard',JSON.stringify(LB));
-  LB_TAB='world';WORLD=[];WORLD_ERR=false;show('pLeader');WORLD=null;renderLeader();sendWorld(n,t,gun).then(loadWorld);
+  LB_TAB='world';WORLD=[];WORLD_ERR=false;show('pLeader');WORLD=null;renderLeader();sendWorld(n,t,gun,skin,sp).then(loadWorld);
 }
 // global leaderboard (Oli): times are shared online through Supabase; the device board still works offline
 const SB_URL='https://wmiwgrwdjooqwupdcyck.supabase.co',SB_KEY='sb_publishable_72h2AHZnF1XiPqljm-0SJg_pzIhScRA';
 let LB_TAB='world',WORLD=null,WORLD_ERR=false,WORLD_SEQ=0;
-function sendWorld(n,t,gun){
+function sendWorld(n,t,gun,skin,sp){
   if(!SB_URL.startsWith('http'))return Promise.resolve();
   const post=row=>fetch(SB_URL+'/rest/v1/scores',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row)});
   const row={name:n,time:Math.round(t*10)/10};
   // the weapon goes in the "gun" column; if the database doesn't have it yet, save the time without it
-  return post({...row,gun}).then(r=>r.ok?r:post(row)).catch(()=>{});
+  return post({...row,gun,skin,splits:sp}).then(r=>r.ok?r:post({...row,gun})).then(r=>r.ok?r:post(row)).catch(()=>{});
 }
 function loadWorld(){
   if(!SB_URL.startsWith('http')){WORLD_ERR=true;renderLeader();return}
   const seq=++WORLD_SEQ; // only the newest request may fill the board
   fetch(SB_URL+'/rest/v1/scores?select=*&order=time.asc&limit=100',{headers:{apikey:SB_KEY}})
-    .then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(seq===WORLD_SEQ){WORLD=d.map(e=>({n:e.name,t:e.time,gun:e.gun}));WORLD_ERR=false}})
+    .then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(seq===WORLD_SEQ){WORLD=d.map(e=>({n:e.name,t:e.time,gun:e.gun,skin:e.skin,sp:e.splits,d:(e.created_at||'').slice(0,10)}));WORLD_ERR=false}})
     .catch(()=>{if(seq===WORLD_SEQ)WORLD_ERR=true}).finally(()=>{if(!document.getElementById('pLeader').hidden)renderLeader()});
 }
 function renderLeader(){
   const el=document.getElementById('lbList'),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
   document.getElementById('lbWorld').className=LB_TAB==='world'?'':'ghost';document.getElementById('lbMine').className=LB_TAB==='mine'?'':'ghost';
   document.getElementById('lbKey').textContent=LB_TAB==='world'?'Top 100 fastest times in the whole world (scroll for more)':'Top 100 fastest times on this device (scroll for more)';
-  const row=(e,i)=>'<li class="lb'+(i<3?' top'+i:'')+'"><b>'+(i+1)+'</b><span>'+esc(e.n)+'</span><em>'+(GUNS[e.gun]?.name||'')+'</em><strong>'+fmtTime(e.t)+'</strong></li>';
+  const row=(e,i)=>'<li class="lb click'+(i<3?' top'+i:'')+'" data-i="'+i+'" title="See this run"><b>'+(i+1)+'</b><span>'+esc(e.n)+'</span><em>'+(GUNS[e.gun]?.name||'')+'</em><strong>'+fmtTime(e.t)+'</strong></li>';
   if(LB_TAB==='world'){
     el.innerHTML=WORLD_ERR?'<li class="lb empty">Can\'t reach the world leaderboard right now. Check your internet!</li>':!WORLD?'<li class="lb empty">Loading...</li>':WORLD.length?WORLD.map(row).join(''):'<li class="lb empty">No times yet. Be the first in the world!</li>';
   }else el.innerHTML=LB.length?LB.map(row).join(''):'<li class="lb empty">No times yet. Beat all 10 levels to get on the board!</li>';
+  for(const li of el.querySelectorAll('li.click'))li.addEventListener('click',()=>showRun(LB_TAB==='world'?WORLD:LB,+li.dataset.i));
+}
+// run info page (Oli): click a leaderboard row to see the weapon, cat, level times and its place with that weapon
+const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+let LB_SCROLL=0;
+function showRun(list,i){
+  const e=list[i],esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'),G=GUNS[e.gun],K=SKINS[e.skin];
+  LB_SCROLL=document.getElementById('lbList').scrollTop;
+  document.getElementById('runTitle').textContent=e.n+"'s run";
+  const wr=G?list.slice(0,i).filter(x=>x.gun===e.gun).length+1:0;
+  const sp=Array.isArray(e.sp)&&e.sp.length?e.sp:null,best=sp?Math.min(...sp):0;
+  document.getElementById('runInfo').innerHTML=
+    '<div class="runTop"><canvas id="runCv" width="170" height="120"></canvas><div class="runFacts">'+
+    '<p class="runPlace"><b>'+ord(i+1)+'</b> overall'+(LB_TAB==='world'?' in the world':' on this device')+'</p>'+
+    (G?'<p class="runPlace"><b>'+ord(wr)+'</b> with the '+esc(G.name)+'</p>':'')+
+    '<p>Time: <b>'+fmtTime(e.t)+'</b></p><p>Weapon: <b>'+(G?esc(G.name):'not recorded')+'</b></p><p>Cat: <b>'+(K?esc(K.name):'not recorded')+'</b></p>'+(e.d?'<p>Date: <b>'+esc(e.d)+'</b></p>':'')+'</div></div>'+
+    '<h3>Time on each level</h3>'+(sp?'<div class="splits">'+sp.map((t,j)=>'<div'+(t===best?' class="best" title="Fastest level"':'')+'><small>Level '+(j+1)+'</small><b>'+fmtTime(t)+'</b></div>').join('')+'</div>':'<p class="logKey">Level times were not recorded for this run.</p>');
+  show('pRun');
+  const c=document.getElementById('runCv');if(K||G)preview(c,K?e.skin:'ginger',G?e.gun:'blaster');
 }
 
 function shoot(){
@@ -636,6 +670,7 @@ document.getElementById('lbMine').addEventListener('click',()=>{LB_TAB='mine';re
 document.getElementById('mLog').addEventListener('click',()=>show('pLog'));
 document.getElementById('mCode').addEventListener('click',()=>show('pCode'));
 document.getElementById('codeGo').addEventListener('click',tryCode);
+document.getElementById('runBack').addEventListener('click',()=>{show('pLeader');document.getElementById('lbList').scrollTop=LB_SCROLL});
 document.getElementById('mReset').addEventListener('click',()=>show('pReset'));
 document.getElementById('rNo').addEventListener('click',()=>show('home'));
 document.getElementById('rYes').addEventListener('click',()=>{
@@ -768,6 +803,8 @@ function update(dt){
   const left=S.blobs.filter(b=>!b.dead).length;
   hud.textContent='Time '+fmtTime(S.time||0)+' · Level '+S.wave+' of '+WAVES+' · Blobs left: '+left+(S.up?' · Minigun!':'')+' · Castle '+Math.round((S.castle??CASTLE_HP)/CASTLE_HP*100)+'%';
   if(!left){
+    // run info (Oli): remember how long each level took
+    S.splits=S.splits||[];if(S.splits.length<S.wave)S.splits.push(Math.round(((S.time||0)-S.splits.reduce((a,b)=>a+b,0))*10)/10);
     if(S.wave>=WAVES)end(true);
     else{S.wave++;stat('best',S.wave,1);S.blobs=wave(S.wave);S.banner=S.wave===10&&!(STATS.kings>0)?4.5:2.5;S.fires=[];S.arrows=[];S.tnts=[]}
   }
@@ -860,7 +897,7 @@ function inside(){
   g.fillStyle='#3a1d10';g.font='400 22px "Jersey 10",sans-serif';g.fillStyle='#8a5a2b';g.beginPath();g.roundRect(830,166,108,34,6);g.fill();g.fillStyle='#ffd23f';g.fillText('CAT HQ',846,192);
 }
 // ---- rooms inside the castle (Oli): weapons to the left, trophy shelf below, cushion fort above, notice board for the log ----
-let ROOM='hq',BOARD=-1;const CAM={x:0,y:0,t:0},ROOM_POS={hq:[0,0],weapons:[-W,0],badges:[0,H],cats:[0,-H]},ROOM_OF={pGun:'weapons',pBadges:'badges',pSkin:'cats',pLeader:'badges'};
+let ROOM='hq',BOARD=-1;const CAM={x:0,y:0,t:0},ROOM_POS={hq:[0,0],weapons:[-W,0],badges:[0,H],cats:[0,-H]},ROOM_OF={pGun:'weapons',pBadges:'badges',pSkin:'cats',pLeader:'badges',pRun:'badges'};
 function cbWall(a,b){const w=g.createLinearGradient(0,0,0,H);w.addColorStop(0,a);w.addColorStop(1,b);g.fillStyle=w;g.fillRect(0,0,W,H);
   g.strokeStyle='#a8743c44';g.lineWidth=2;for(let x=8;x<W;x+=14){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}}
 function weaponRoom(){

@@ -35,7 +35,7 @@ CASTLE = 48              # width of the cardboard castle on the left
 WALL = 70                # thickness of the castle wall on the walk out
 PAN_TIME = 1.8           # seconds for the walk from home to the desert
 INSIDE_CAT = (170, H - 128)  # where the cat sits on its cushion at home
-INSIDE_SCREENS = ("home", "gun", "skin", "badges", "reset", "pan", "reveal", "log", "leader", "code")
+INSIDE_SCREENS = ("home", "gun", "skin", "badges", "reset", "pan", "reveal", "log", "leader", "code", "run")
 REVEAL_GROW = 2.2         # seconds the silhouette grows before the new cat or weapon is revealed
 WAVES = 10
 TNT_DMG, TNT_RADIUS = 20, 140
@@ -161,6 +161,7 @@ UPDATES = [
     ("p", "Wildfire Bow arrows now bypass shield blob shields."),
     ("p", "The secret weapon now fires 8 bullets per second."),
     ("m", "New Use code button: a safe drops into the castle, type a secret code to open it! Leaderboards now show the top 100 times. Scroll down to see them all."),
+    ("m", "Click any run on the leaderboard to see its info page: weapon, cat, time on each level, and its place with that weapon."),
 ]
 
 
@@ -669,7 +670,7 @@ class Game:
             self.end_title = "Congratulations!"
             self.end_text = "You beat all 10 levels and defeated the mighty King blob! The blobs have fled the desert and your cardboard castle is safe. You're a true cat hero!"
             # leaderboard (Oli): a win records how long the whole run took, paused time not counted
-            self.lb_pending = dict(t=S.get("time", 0), gun=S["gun"], skin=self.save.data["skin"])
+            self.lb_pending = dict(t=S.get("time", 0), gun=S["gun"], skin=self.save.data["skin"], sp=S.get("splits", []))
             self.lb_name = self.save.data.get("name", "")
             self.end_text += f" Your time: {fmt_time(self.lb_pending['t'])}."
         else:
@@ -844,6 +845,10 @@ class Game:
         S["shells"] = [c for c in S.get("shells", []) if c["life"] > 0]
 
         if not any(not b["dead"] for b in S["blobs"]):
+            # run info (Oli): remember how long each level took
+            sp = S.setdefault("splits", [])
+            if len(sp) < S["wave"]:
+                sp.append(round(S.get("time", 0) - sum(sp), 1))
             if S["wave"] >= WAVES:
                 self.end(True)
             else:
@@ -914,7 +919,7 @@ class Game:
 
     # ---- rooms inside the castle (Oli): weapons to the left, trophy shelf below, cushion fort above, notice board for the log ----
     ROOM_POS = {"hq": (0, 0), "weapons": (-W, 0), "badges": (0, H), "cats": (0, -H)}
-    ROOM_OF = {"gun": "weapons", "badges": "badges", "skin": "cats", "leader": "badges"}
+    ROOM_OF = {"gun": "weapons", "badges": "badges", "skin": "cats", "leader": "badges", "run": "badges"}
 
     @staticmethod
     def cb_wall(p, a, b):
@@ -2050,7 +2055,7 @@ class Game:
         if not self.lb_pending:
             return
         name = (self.lb_name.strip() or "Mystery cat")[:12]
-        lb_t, lb_gun = self.lb_pending["t"], self.lb_pending["gun"]
+        lb_t, lb_gun, lb_skin, lb_sp = self.lb_pending["t"], self.lb_pending["gun"], self.lb_pending["skin"], self.lb_pending["sp"]
         self.save.data["name"] = name
         lb = self.save.data.setdefault("leaderboard", [])
         lb.append(dict(n=name, **self.lb_pending))
@@ -2061,7 +2066,7 @@ class Game:
         self.lb_tab, self.world, self.world_err = "world", [], False
         self.go("leader")
         self.world = None
-        self.online(lambda: (self.send_world(name, lb_t, lb_gun), self.load_world_now()))
+        self.online(lambda: (self.send_world(name, lb_t, lb_gun, lb_skin, lb_sp), self.load_world_now()))
 
     def online(self, job):
         """Run a web request in the background so the game never freezes."""
@@ -2076,10 +2081,10 @@ class Game:
         with urllib.request.urlopen(req, timeout=8) as r:
             return r.read()
 
-    def send_world(self, name, t, gun):
+    def send_world(self, name, t, gun, skin, sp):
         row = {"name": name, "time": round(t, 1)}
-        # the weapon goes in the "gun" column; if the database doesn't have it yet, save the time without it
-        for r in (dict(row, gun=gun), row):
+        # newer columns first; if the database doesn't have them yet, save with fewer details
+        for r in (dict(row, gun=gun, skin=skin, splits=sp), dict(row, gun=gun), row):
             try:
                 self.sb("scores", json.dumps(r).encode())
                 return
@@ -2092,7 +2097,7 @@ class Game:
         try:
             d = json.loads(self.sb("scores?select=*&order=time.asc&limit=100"))
             if seq == self.world_seq:
-                self.world, self.world_err = [dict(n=e["name"], t=e["time"], gun=e.get("gun")) for e in d], False
+                self.world, self.world_err = [dict(n=e["name"], t=e["time"], gun=e.get("gun"), skin=e.get("skin"), sp=e.get("splits"), d=(e.get("created_at") or "")[:10]) for e in d], False
         except Exception:
             if seq == self.world_seq:
                 self.world_err = True
@@ -2129,6 +2134,10 @@ class Game:
             y = 184 + i * 28 - self.lb_scroll
             if y < 180 or y > 440:
                 continue
+            # click a row to see that run (Oli)
+            self.buttons.append((pygame.Rect(W / 2 - 280, y, 560, 24), lambda lb=lb, i=i: self.show_run(lb, i)))
+            if pygame.Rect(W / 2 - 280, y, 560, 24).collidepoint(self.mouse):
+                p.rect(W / 2 - 284, y - 2, 568, 28, "#fff4e0")
             p.rrect(W / 2 - 280, y, 560, 24, 9, "#f2c77a")
             p.rect(W / 2 - 286, y + 24, 572, 3, "#d4a017")
             p.circle(W / 2 - 262, y + 13, 11, ("#ffd23f", "#c9ced6", "#cd7f32")[i] if i < 3 else INK)
@@ -2137,6 +2146,52 @@ class Game:
             p.text(GUNS.get(e.get("gun"), {}).get("name", ""), W / 2 + 120, y + 18, 12, "#3a1d10aa", "right")
             p.text(fmt_time(e["t"]), W / 2 + 268, y + 20, 18, INK, "right", True)
         self.button("Back", W / 2 - 70, 470, 140, 44, lambda: self.go("home"))
+
+    def show_run(self, lb, i):
+        self.run_lb, self.run_i, self.screen = lb, i, "run"
+
+    def draw_run(self):
+        """Run info (Oli): weapon, cat, level times and the run's place overall and with its weapon."""
+        self.dim()
+        p = self.p
+        lb, i = self.run_lb, self.run_i
+        e = lb[i]
+        G, K = GUNS.get(e.get("gun")), SKINS.get(e.get("skin"))
+        ordn = lambda n: f"{n}{'th' if 10 < n % 100 < 14 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+        self.title(f"{e['n']}'s run", 92)
+        p.rect(W / 2 - 220, 112, 440, 150, "#f2c77a")
+        if G or K:
+            surf = pygame.Surface((170, 120), pygame.SRCALPHA)
+            pen = Pen(surf)
+            pen.translate(52 - (CASTLE + 38), 0)
+            self.draw_cat(pen, 66, e.get("skin") if K else "ginger", e.get("gun") if G else "blaster")
+            self.field.blit(surf, (W / 2 - 210, 128))
+        tx = W / 2 - 30
+        where = "in the world" if self.lb_tab == "world" else "on this computer"
+        p.text(f"{ordn(i + 1)} overall {where}", tx, 140, 19, "#b8430a")
+        y = 166
+        if G:
+            wr = sum(1 for x in lb[:i] if x.get("gun") == e.get("gun")) + 1
+            p.text(f"{ordn(wr)} with the {G['name']}", tx, y, 19, "#b8430a")
+            y += 26
+        for label, val in (("Time", fmt_time(e["t"])), ("Weapon", G["name"] if G else "not recorded"), ("Cat", K["name"] if K else "not recorded")) + ((("Date", e["d"]),) if e.get("d") else ()):
+            p.text(f"{label}: {val}", tx, y, 15, INK)
+            y += 20
+        p.text("Time on each level", W / 2, 292, 18, CREAM, "center")
+        sp = e.get("sp") or []
+        if sp:
+            best = min(sp)
+            for j, t in enumerate(sp[:10]):
+                x, yy = W / 2 - 350 + (j % 5) * 142, 304 + (j // 5) * 60
+                p.rect(x, yy, 132, 52, "#ffd23f" if t == best else "#f2c77a")
+                p.text(f"Level {j + 1}", x + 66, yy + 18, 12, "#3a1d10aa", "center")
+                p.text(fmt_time(t), x + 66, yy + 42, 18, INK, "center")
+        else:
+            p.text("Level times were not recorded for this run.", W / 2, 340, 16, CREAM, "center")
+
+        def back():
+            self.screen = "leader"  # keeps your place in the list
+        self.button("Back to leaderboard", W / 2 - 120, 440, 240, 44, back)
 
     def draw_hud(self):
         self.win.fill(parse(INK)[:3])
@@ -2203,6 +2258,8 @@ class Game:
                         self.lb_scroll = max(0, min(getattr(self, "lb_max", 0), getattr(self, "lb_scroll", 0) + (56 if e.key == pygame.K_DOWN else -56)))
                     elif e.key in (pygame.K_UP, pygame.K_DOWN) and self.screen == "log":
                         self.log_scroll = max(0, min(self.log_max, self.log_scroll + (60 if e.key == pygame.K_DOWN else -60)))
+                    elif e.key == pygame.K_ESCAPE and self.screen == "run":
+                        self.screen = "leader"
                     elif e.key == pygame.K_ESCAPE and self.screen == "pbadges":
                         self.screen = "pause"
                     elif e.key == pygame.K_ESCAPE and self.screen != "home":
@@ -2235,7 +2292,7 @@ class Game:
                 pen.m, pen.alpha = m, a
                 pen.text(*args)
             Pen.square = True
-            if self.screen in ("home", "gun", "skin", "badges", "log", "reset", "leader", "code") and not self.cam_ready():
+            if self.screen in ("home", "gun", "skin", "badges", "log", "reset", "leader", "code", "run") and not self.cam_ready():
                 pass  # menus appear once the camera reaches their room
             elif self.screen == "home":
                 self.draw_home()
@@ -2259,6 +2316,8 @@ class Game:
                 self.draw_leader()
             elif self.screen == "code":
                 self.draw_code()
+            elif self.screen == "run":
+                self.draw_run()
             self.draw_hud()
             self.win.blit(self.field, (0, HUD_H))
             pygame.display.flip()
