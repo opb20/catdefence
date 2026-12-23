@@ -46,6 +46,27 @@ canvas{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 10px
 #pauseBtn{position:absolute;top:4px;right:24px;transform-origin:100% 0;font-size:14px;min-height:0;padding:3px 14px;border-radius:999px}
 #pauseBtn[hidden]{display:none}
 #mLog{position:absolute;top:12px;left:28px;font-size:15px;min-height:44px;padding:0 18px}
+#mCode{position:absolute;top:64px;left:28px;font-size:15px;min-height:44px;padding:0 18px}
+/* Use code (Oli): a safe drops into the middle of the castle; type a code on its screen to open it */
+.safe{position:relative;width:400px;height:280px;background:#2a2f36;border:6px solid #1b1f24;box-shadow:0 10px 0 #0006;perspective:900px;animation:safeDrop .6s cubic-bezier(.3,1.5,.6,1) both}
+.safe::before{content:"";position:absolute;inset:16px;background:radial-gradient(circle,#ffe27a,#d4a017 55%,#6b4a08);box-shadow:inset 0 0 30px #0008}
+.safe::after{content:"";position:absolute;left:24px;right:24px;bottom:-22px;height:16px;background:linear-gradient(90deg,#1b1f24 0 40px,transparent 40px calc(100% - 40px),#1b1f24 0)}
+.safeDoor{position:absolute;inset:0;background:linear-gradient(135deg,#9aa4b0,#6b7480 60%,#59616c);border:4px solid #3d434b;transform-origin:0 50%;transition:transform .9s cubic-bezier(.5,0,.3,1);display:grid;grid-template-columns:96px 1fr;grid-template-rows:1fr auto;gap:10px;padding:18px 18px 12px;box-shadow:inset -4px -4px 0 #0003,inset 4px 4px 0 #fff4;z-index:1}
+.safeDoor i{position:absolute;width:10px;height:10px;background:#c9ced6;box-shadow:inset -2px -2px 0 #0005}
+.safeDoor i:nth-child(1){top:8px;left:8px}.safeDoor i:nth-child(2){top:8px;right:8px}.safeDoor i:nth-child(3){bottom:8px;left:8px}.safeDoor i:nth-child(4){bottom:8px;right:8px}
+.dial{width:88px;height:88px;border-radius:50%!important;align-self:center;background:repeating-conic-gradient(#3d434b 0 4deg,#c9ced6 4deg 18deg);border:6px solid #3d434b;position:relative;transition:transform .6s}
+.dial::after{content:"";position:absolute;inset:18px;border-radius:50%!important;background:#3d434b;box-shadow:inset 3px 3px 0 #fff3}
+.safeR{display:flex;flex-direction:column;gap:10px;justify-content:center}
+.lcd{background:#0f2a14;border:4px solid #3d434b;padding:6px 10px;box-shadow:inset 0 0 12px #000a}
+#codeIn{width:100%;background:transparent;border:0;outline:0;color:#5dff7a;font:400 26px "Jersey 10",monospace;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 0 6px #5dff7a88}
+#codeIn::placeholder{color:#5dff7a55;text-transform:none}
+.handle{height:16px;width:120px;background:#c9ced6;border:3px solid #3d434b;align-self:flex-end;position:relative}
+.handle::before{content:"";position:absolute;left:50%;top:-14px;width:16px;height:40px;margin-left:-8px;background:#9aa4b0;border:3px solid #3d434b}
+#codeMsg{grid-column:1/3;margin:0;text-align:center;font-size:15px;color:#fff4e0;text-shadow:2px 2px 0 #0007;min-height:20px}
+.safe.open .safeDoor{transform:rotateY(-80deg)}.safe.open .dial{transform:rotate(540deg)}
+.safe.nope{animation:safeShake .4s}
+@keyframes safeDrop{from{transform:translateY(-420px)}}
+@keyframes safeShake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
 #logList{display:flex;flex-direction:column;gap:8px;width:min(640px,92%);max-height:340px;overflow-y:auto;padding:4px 8px;text-align:left}
 .upd{display:flex;gap:12px;align-items:center;background:#f2c77a;color:#3a1d10;border-radius:12px;padding:8px 12px}
 .upd b{flex:none;min-width:58px;text-align:center;border-radius:999px;padding:2px 10px;background:#3a1d10;color:#fff4e0;font:400 14px "Jersey 10",sans-serif}
@@ -100,7 +121,7 @@ button,canvas,.opt,#pad{-webkit-user-select:none;user-select:none;-webkit-touch-
 .lb b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#3a1d10;color:#fff4e0;flex:none}
 .lb span{flex:1;text-align:left;font-weight:800}.lb em{font-style:normal;font-size:12px;opacity:.75}.lb strong{font:400 20px "Jersey 10",sans-serif;min-width:80px;text-align:right}
 .lbTabs{margin:0}.lbTabs button{padding:6px 18px;font-size:16px}
-#pLeader h2{margin:0}#pLeader .logKey{margin:2px 0}#lbList{gap:5px}#pLeader .lb{padding:1px 14px;font-size:14px}#pLeader .lb b{width:22px;height:22px;font-size:12px}#pLeader .lb strong{font-size:17px}#pLeader .back{margin-top:6px}
+#pLeader h2{margin:0}#pLeader .logKey{margin:2px 0}#lbList{gap:5px;max-height:262px;overflow-y:auto;padding:0 10px 6px;overscroll-behavior:contain}#pLeader .lb{padding:1px 14px;font-size:14px}#pLeader .lb b{width:22px;height:22px;font-size:12px}#pLeader .lb strong{font-size:17px}#pLeader .back{margin-top:6px}
 .lb.top0 b{background:#ffd23f;color:#3a1d10}.lb.top1 b{background:#c9ced6;color:#3a1d10}.lb.top2 b{background:#cd7f32}.lb.empty{justify-content:center}
 .lb::after{content:"";position:absolute;left:-6px;right:-6px;bottom:-5px;height:4px;border-radius:2px;background:#d4a017}
 input{-webkit-user-select:text;user-select:text;touch-action:auto}
@@ -129,6 +150,7 @@ h1,h2,.sect h3{text-shadow:3px 3px 0 #3a1d10;letter-spacing:.04em}
       <div class="chosen" id="chosen"></div>
       <button id="mReset" class="ghost">Reset</button>
       <button id="mLog" class="ghost">Update log</button>
+      <button id="mCode" class="ghost">Use code</button>
     </div>
     <div class="panel" id="pReset" hidden>
       <h2>Are You Sure?</h2>
@@ -149,6 +171,13 @@ h1,h2,.sect h3{text-shadow:3px 3px 0 #3a1d10;letter-spacing:.04em}
       <canvas id="revealCv" width="520" height="330" aria-label="Unlock reveal"></canvas>
       <h2 id="revealTitle">&nbsp;</h2>
       <button id="revealOk" hidden>Awesome!</button>
+    </div>
+    <div class="panel" id="pCode" hidden>
+      <h2>Use code</h2>
+      <div class="safe" id="safe"><div class="safeDoor"><i></i><i></i><i></i><i></i><div class="dial"></div>
+        <div class="safeR"><div class="lcd"><input id="codeIn" maxlength="20" placeholder="Type a code" autocomplete="off" spellcheck="false"></div><div class="handle"></div></div>
+        <p id="codeMsg">Type a code and open the safe</p></div></div>
+      <div class="row"><button id="codeGo">Open safe</button><button class="back ghost">Back</button></div>
     </div>
     <div class="panel" id="pLog" hidden>
       <h2>Update log</h2>
@@ -316,7 +345,7 @@ function renderBadges(){
   document.getElementById('badgeList').innerHTML=BADGES.map(b=>{const v=STATS[b.id]||0,n=tierOf(b,v),next=b.goals[n];
     return '<div class="badge"><div class="medal" style="background:'+TIERS[n][0]+'">'+TIERS[n][1]+'</div><div><b>'+b.name+' · '+TIERS[n][2]+'</b><small>'+b.what+': '+v+(next?' · '+TIERS[n+1][2]+' at '+next:' · Gold earned!')+'</small><small>Gold reward: '+(b.reward?(n===3?b.reward+' (unlocked!)':b.reward):'secret')+'</small><div class="pips">'+b.goals.map((g,i)=>'<i style="background:'+(i<n?TIERS[i+1][0]:'')+'" title="'+TIERS[i+1][2]+': '+g+'"></i>').join('')+'</div></div></div>'}).join('');
 }
-const panels=['home','pGun','pSkin','pBadges','pReset','pEnd','pPause','pReveal','pLog','pLeader'].map(i=>document.getElementById(i));
+const panels=['home','pGun','pSkin','pBadges','pReset','pEnd','pPause','pReveal','pLog','pLeader','pCode'].map(i=>document.getElementById(i));
 function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
   const paused=S&&S.mode==='pause'&&(id==='pPause'||id==='pBadges');
   // going back into the castle (e.g. Retreat to castle) throws the run away, so the leaderboard timer starts again from 0
@@ -331,6 +360,7 @@ function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
   if(id==='pGun')renderOpts('gunOpts',GUNS,'gun');
   if(id==='pBadges')renderBadges();
   if(id==='pLog')renderLog();
+  if(id==='pCode')openSafe();
   if(id==='pLeader'){renderLeader();if(!WORLD||WORLD_ERR)loadWorld()}
   if(id==='pSkin')renderOpts('skinOpts',SKINS,'skin');
   const f=document.getElementById(id).querySelector('[aria-pressed=true],button');f?.focus();
@@ -433,7 +463,8 @@ const UPDATES=[
   ["p","New pixel font with much clearer numbers."],
   ["p","The world leaderboard now shows which weapon each player used."],
   ["p","Wildfire Bow arrows now bypass shield blob shields."],
-  ["p","The secret weapon now fires 8 bullets per second."]];
+  ["p","The secret weapon now fires 8 bullets per second."],
+  ["m","New Use code button: a safe drops into the castle, type a secret code to open it! Leaderboards now show the top 100 times. Scroll down to see them all."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -518,7 +549,7 @@ let LB=[],LB_PENDING=null;try{LB=JSON.parse(store.get('catdef-leaderboard','[]')
 function saveTime(){
   if(!LB_PENDING)return;const n=(document.getElementById('lbName').value.trim()||'Mystery cat').slice(0,12);
   store.set('catdef-name',n);LB.push({n,...LB_PENDING,d:new Date().toISOString().slice(0,10)});const t=LB_PENDING.t,gun=LB_PENDING.gun;LB_PENDING=null;
-  LB.sort((a,b)=>a.t-b.t);LB=LB.slice(0,10);store.set('catdef-leaderboard',JSON.stringify(LB));
+  LB.sort((a,b)=>a.t-b.t);LB=LB.slice(0,100);store.set('catdef-leaderboard',JSON.stringify(LB));
   LB_TAB='world';WORLD=[];WORLD_ERR=false;show('pLeader');WORLD=null;renderLeader();sendWorld(n,t,gun).then(loadWorld);
 }
 // global leaderboard (Oli): times are shared online through Supabase; the device board still works offline
@@ -534,14 +565,14 @@ function sendWorld(n,t,gun){
 function loadWorld(){
   if(!SB_URL.startsWith('http')){WORLD_ERR=true;renderLeader();return}
   const seq=++WORLD_SEQ; // only the newest request may fill the board
-  fetch(SB_URL+'/rest/v1/scores?select=*&order=time.asc&limit=10',{headers:{apikey:SB_KEY}})
+  fetch(SB_URL+'/rest/v1/scores?select=*&order=time.asc&limit=100',{headers:{apikey:SB_KEY}})
     .then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(seq===WORLD_SEQ){WORLD=d.map(e=>({n:e.name,t:e.time,gun:e.gun}));WORLD_ERR=false}})
     .catch(()=>{if(seq===WORLD_SEQ)WORLD_ERR=true}).finally(()=>{if(!document.getElementById('pLeader').hidden)renderLeader()});
 }
 function renderLeader(){
   const el=document.getElementById('lbList'),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
   document.getElementById('lbWorld').className=LB_TAB==='world'?'':'ghost';document.getElementById('lbMine').className=LB_TAB==='mine'?'':'ghost';
-  document.getElementById('lbKey').textContent=LB_TAB==='world'?'Fastest times in the whole world to beat all 10 levels':'Fastest times to beat all 10 levels on this device';
+  document.getElementById('lbKey').textContent=LB_TAB==='world'?'Top 100 fastest times in the whole world (scroll for more)':'Top 100 fastest times on this device (scroll for more)';
   const row=(e,i)=>'<li class="lb'+(i<3?' top'+i:'')+'"><b>'+(i+1)+'</b><span>'+esc(e.n)+'</span><em>'+(GUNS[e.gun]?.name||'')+'</em><strong>'+fmtTime(e.t)+'</strong></li>';
   if(LB_TAB==='world'){
     el.innerHTML=WORLD_ERR?'<li class="lb empty">Can\'t reach the world leaderboard right now. Check your internet!</li>':!WORLD?'<li class="lb empty">Loading...</li>':WORLD.length?WORLD.map(row).join(''):'<li class="lb empty">No times yet. Be the first in the world!</li>';
@@ -560,7 +591,7 @@ function shoot(){
 }
 
 addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT'){if(e.key==='Enter')saveTime();return}
+  if(e.target.tagName==='INPUT'){if(e.key==='Enter')(e.target.id==='codeIn'?tryCode():saveTime());return}
   if(['ArrowUp','ArrowDown',' ','Spacebar'].includes(e.key))e.preventDefault();
   keys[e.key]=1;
   if((e.key===' '||e.key==='Spacebar')&&!e.repeat)shoot();
@@ -569,11 +600,29 @@ addEventListener('keydown',e=>{
   if(!document.getElementById('home').hidden&&!over.hidden&&e.key.length===1){
     typed=(typed+e.key.toLowerCase()).slice(-20);
     // secret code (Oli): type CHICKEN DEFENCE to unlock Nugget the chicken
-    if(typed.replace(/ /g,'').endsWith('chickendefence')){typed='';STATS.chicken=1;store.set('catdef-stats',JSON.stringify(STATS));show('pSkin')}
-    if(typed.endsWith('hacking')){typed='';for(const b of BADGES)STATS[b.id]=Math.max(STATS[b.id]||0,b.goals[2]);store.set('catdef-stats',JSON.stringify(STATS));show('pBadges')}
+    if(typed.replace(/ /g,'').endsWith('chickendefence')){typed='';show(redeem('chickendefence'))}
+    if(typed.endsWith('hacking')){typed='';show(redeem('hacking'))}
   }
 });
 let typed='';
+// every secret code lives here; returns the menu to open, or null for a wrong code
+function redeem(raw){
+  const c=String(raw).toLowerCase().replace(/[^a-z]/g,'');
+  if(c==='chickendefence'){STATS.chicken=1;store.set('catdef-stats',JSON.stringify(STATS));return 'pSkin'}
+  if(c==='hacking'||c==='hackinglol'){for(const b of BADGES)STATS[b.id]=Math.max(STATS[b.id]||0,b.goals[2]);store.set('catdef-stats',JSON.stringify(STATS));return 'pBadges'}
+  return null;
+}
+// Use code (Oli): the safe on the pCode panel
+let SAFE_BUSY=false;
+function openSafe(){const s=document.getElementById('safe'),i=document.getElementById('codeIn');
+  s.classList.remove('open','nope');s.style.animation='none';void s.offsetWidth;s.style.animation='';SAFE_BUSY=false;
+  i.value='';document.getElementById('codeMsg').textContent='Type a code and open the safe';setTimeout(()=>i.focus(),650)}
+function tryCode(){if(SAFE_BUSY)return;const s=document.getElementById('safe'),i=document.getElementById('codeIn'),m=document.getElementById('codeMsg');
+  if(!i.value.trim()){m.textContent='Type a code first!';return}
+  const to=redeem(i.value);
+  if(!to){m.textContent='Wrong code! The safe stays shut.';s.classList.remove('nope');void s.offsetWidth;s.classList.add('nope');i.select();return}
+  SAFE_BUSY=true;m.textContent='Code accepted! The safe swings open...';s.classList.add('open');i.blur();
+  setTimeout(()=>{SAFE_BUSY=false;show(to)},1400)}
 addEventListener('keyup',e=>{keys[e.key]=0});
 go.addEventListener('click',start);
 document.getElementById('mPlay').addEventListener('click',start);
@@ -585,6 +634,8 @@ document.getElementById('lbSave').addEventListener('click',saveTime);
 document.getElementById('lbWorld').addEventListener('click',()=>{LB_TAB='world';loadWorld();renderLeader()});
 document.getElementById('lbMine').addEventListener('click',()=>{LB_TAB='mine';renderLeader()});
 document.getElementById('mLog').addEventListener('click',()=>show('pLog'));
+document.getElementById('mCode').addEventListener('click',()=>show('pCode'));
+document.getElementById('codeGo').addEventListener('click',tryCode);
 document.getElementById('mReset').addEventListener('click',()=>show('pReset'));
 document.getElementById('rNo').addEventListener('click',()=>show('home'));
 document.getElementById('rYes').addEventListener('click',()=>{

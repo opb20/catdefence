@@ -35,7 +35,7 @@ CASTLE = 48              # width of the cardboard castle on the left
 WALL = 70                # thickness of the castle wall on the walk out
 PAN_TIME = 1.8           # seconds for the walk from home to the desert
 INSIDE_CAT = (170, H - 128)  # where the cat sits on its cushion at home
-INSIDE_SCREENS = ("home", "gun", "skin", "badges", "reset", "pan", "reveal", "log", "leader")
+INSIDE_SCREENS = ("home", "gun", "skin", "badges", "reset", "pan", "reveal", "log", "leader", "code")
 REVEAL_GROW = 2.2         # seconds the silhouette grows before the new cat or weapon is revealed
 WAVES = 10
 TNT_DMG, TNT_RADIUS = 20, 140
@@ -160,6 +160,7 @@ UPDATES = [
     ("p", "The world leaderboard now shows which weapon each player used."),
     ("p", "Wildfire Bow arrows now bypass shield blob shields."),
     ("p", "The secret weapon now fires 8 bullets per second."),
+    ("m", "New Use code button: a safe drops into the castle, type a secret code to open it! Leaderboards now show the top 100 times. Scroll down to see them all."),
 ]
 
 
@@ -1696,6 +1697,7 @@ class Game:
         self.button("Leaderboard", bx, 420, 260, 48, lambda: self.go("leader"))
         self.button("Reset", W - 126, 12, 110, 40, lambda: self.go("reset"))
         self.button("Update log", 16, 12, 150, 40, lambda: self.go("log"))
+        self.button("Use code", 16, 60, 150, 40, lambda: self.go("code"))
         d = self.save.data
         p.text(f"Weapon: {GUNS[d['gun']]['name']}  -  Cat: {SKINS[d['skin']]['name']}", W / 2, 492, 15, CREAM, "center")
         p.text("Up/Down to move, Space to shoot (hold to keep firing)", W / 2, 514, 14, "#fff4e0aa", "center")
@@ -1750,10 +1752,15 @@ class Game:
     def go(self, screen):
         self.screen = screen
         self.lb_pending = None  # leaving the win screen without saving skips the leaderboard
+        if screen == "leader":
+            self.lb_scroll = 0
         if screen == "leader" and (self.world is None or self.world_err):
             self.load_world()
         if screen == "log":
             self.log_scroll = 0
+        if screen == "code":  # a fresh safe drops in every time
+            self.code_text, self.code_msg = "", "Type a code and open the safe"
+            self.code_t0, self.code_open_t, self.code_shake_t, self.code_to = self.t, None, -9, None
         if screen in INSIDE_SCREENS:
             self.S = None
 
@@ -1922,6 +1929,88 @@ class Game:
         self.save.write()
         self.screen = "home"
 
+    def redeem(self, raw):
+        """Every secret code lives here; returns the screen to open, or None for a wrong code."""
+        c = "".join(ch for ch in raw.lower() if ch.isalpha())
+        if c == "chickendefence":  # secret code (Oli): unlocks Nugget the chicken and the Clucker
+            self.save.stats["chicken"] = 1
+            self.save.write()
+            return "skin"
+        if c in ("hacking", "hackinglol"):  # secret code (Oli): every gold badge
+            for b in BADGES:
+                self.save.stats[b["id"]] = max(self.save.stats.get(b["id"], 0), b["goals"][2])
+            self.save.write()
+            return "badges"
+        return None
+
+    def try_code(self):
+        if self.code_open_t is not None:
+            return
+        if not self.code_text.strip():
+            self.code_msg = "Type a code first!"
+            return
+        to = self.redeem(self.code_text)
+        if not to:
+            self.code_msg, self.code_shake_t = "Wrong code! The safe stays shut.", self.t
+            return
+        self.code_msg, self.code_open_t, self.code_to = "Code accepted! The safe swings open...", self.t, to
+
+    def draw_code(self):
+        """Use code (Oli): a safe drops into the middle of the castle; type a code on its screen to open it."""
+        self.dim()
+        p = self.p
+        self.title("Use code", 70)
+        drop = min(1, (self.t - self.code_t0) / .5)
+        st = self.t - self.code_shake_t
+        x = W / 2 - 200 + (math.sin(st * 45) * 10 if st < .4 else 0)
+        y = 100 - 420 * (1 - drop) ** 2
+        w, h = 400, 280
+        p.rect(x + 20, y + h + 4, 44, 16, "#1b1f24")
+        p.rect(x + w - 64, y + h + 4, 44, 16, "#1b1f24")
+        p.rect(x - 6, y - 6, w + 12, h + 12, "#1b1f24")
+        p.rect(x + 10, y + 10, w - 20, h - 20, "#6b4a08")
+        for r, col in ((150, "#d4a017"), (90, "#f0c030"), (40, "#ffe27a")):
+            p.ellipse(x + w / 2, y + h / 2, min(r * 1.3, w / 2 - 12), min(r, h / 2 - 12), col)
+        o = 0 if self.code_open_t is None else min(1, (self.t - self.code_open_t) / .9)
+        o = o * o * (3 - 2 * o)
+        if o > 0:  # the door swings open on its left hinge
+            dw = w * math.cos(o * math.radians(80))
+            grow = 40 * o
+            p.poly([(x, y), (x + dw, y - grow), (x + dw, y + h + grow), (x, y + h)], "#3d434b")
+            p.poly([(x + 4, y + 4), (x + dw - 4, y - grow + 6), (x + dw - 4, y + h + grow - 6), (x + 4, y + h - 4)], "#7d8792")
+            if self.t - self.code_open_t > 1.4:
+                self.go(self.code_to)
+                return
+        else:
+            p.rect(x, y, w, h, "#3d434b")
+            p.rect(x + 4, y + 4, w - 8, h - 8, "#7d8792")
+            p.rect(x + 4, y + 4, w - 8, 6, "#9aa4b0")
+            for rx, ry in ((x + 10, y + 10), (x + w - 20, y + 10), (x + 10, y + h - 20), (x + w - 20, y + h - 20)):
+                p.rect(rx, ry, 10, 10, "#c9ced6")
+            cx, cy = x + 70, y + 112
+            p.circle(cx, cy, 46, "#3d434b")
+            p.circle(cx, cy, 40, "#c9ced6")
+            for i in range(20):
+                a = i / 20 * math.tau
+                p.line(cx + math.cos(a) * 28, cy + math.sin(a) * 28, cx + math.cos(a) * 40, cy + math.sin(a) * 40, "#3d434b", 3)
+            p.circle(cx, cy, 22, "#3d434b")
+            p.rect(x + 134, y + 70, 246, 58, "#3d434b")
+            p.rect(x + 138, y + 74, 238, 50, "#0f2a14")
+            caret = "_" if int(self.t * 2) % 2 else ""
+            if self.code_text:
+                p.text(self.code_text.upper() + caret, x + 150, y + 110, 26, "#5dff7a")
+            else:
+                p.text("Type a code" + caret, x + 150, y + 110, 26, "#5dff7a66")
+            p.rect(x + 250, y + 150, 120, 18, "#3d434b")
+            p.rect(x + 253, y + 153, 114, 12, "#c9ced6")
+            p.rect(x + 300, y + 136, 22, 46, "#3d434b")
+            p.rect(x + 303, y + 139, 16, 40, "#9aa4b0")
+            p.text(self.code_msg, x + w / 2, y + h - 30, 16, CREAM, "center")
+        if o > 0:
+            p.text(self.code_msg, W / 2, y + h + 50, 16, CREAM, "center")
+        self.button("Open safe", W / 2 - 170, 440, 160, 48, self.try_code, True)
+        self.button("Back", W / 2 + 10, 440, 160, 48, lambda: self.go("home"))
+
     def draw_reset(self):
         self.dim()
         self.title("Are You Sure?", 210)
@@ -1966,7 +2055,7 @@ class Game:
         lb = self.save.data.setdefault("leaderboard", [])
         lb.append(dict(n=name, **self.lb_pending))
         lb.sort(key=lambda e: e["t"])
-        del lb[10:]
+        del lb[100:]
         self.save.write()
         self.lb_pending = None
         self.lb_tab, self.world, self.world_err = "world", [], False
@@ -2001,7 +2090,7 @@ class Game:
         self.world_seq = getattr(self, "world_seq", 0) + 1
         seq = self.world_seq  # only the newest request may fill the board
         try:
-            d = json.loads(self.sb("scores?select=*&order=time.asc&limit=10"))
+            d = json.loads(self.sb("scores?select=*&order=time.asc&limit=100"))
             if seq == self.world_seq:
                 self.world, self.world_err = [dict(n=e["name"], t=e["time"], gun=e.get("gun")) for e in d], False
         except Exception:
@@ -2017,24 +2106,29 @@ class Game:
         p = self.p
         self.title("Leaderboard", 110)
         def tab(t):
-            self.lb_tab = t
+            self.lb_tab, self.lb_scroll = t, 0
             if t == "world":
                 self.load_world()
         self.button("World", W / 2 - 150, 122, 140, 34, lambda: tab("world"), self.lb_tab == "world")
         self.button("This computer", W / 2 + 10, 122, 140, 34, lambda: tab("mine"), self.lb_tab == "mine")
         if self.lb_tab == "world":
-            p.text("Fastest times in the whole world to beat all 10 levels", W / 2, 174, 14, CREAM, "center")
+            p.text("Top 100 fastest times in the whole world (scroll for more)", W / 2, 174, 14, CREAM, "center")
             lb = self.world or []
             empty = ("Can't reach the world leaderboard right now. Check your internet!" if self.world_err
                      else "Loading..." if self.world is None else "No times yet. Be the first in the world!")
         else:
-            p.text("Fastest times to beat all 10 levels on this computer", W / 2, 174, 14, CREAM, "center")
+            p.text("Top 100 fastest times on this computer (scroll for more)", W / 2, 174, 14, CREAM, "center")
             lb = self.save.data.get("leaderboard", [])
             empty = "No times yet. Beat all 10 levels to get on the board!"
         if not lb:
             p.text(empty, W / 2, 230, 17, CREAM, "center")
+        # top 100 (Oli): 10 rows fit, scroll with the mouse wheel or Up/Down for the rest
+        self.lb_max = max(0, len(lb) - 10) * 28
+        self.lb_scroll = max(0, min(getattr(self, "lb_scroll", 0), self.lb_max))
         for i, e in enumerate(lb):
-            y = 184 + i * 28
+            y = 184 + i * 28 - self.lb_scroll
+            if y < 180 or y > 440:
+                continue
             p.rrect(W / 2 - 280, y, 560, 24, 9, "#f2c77a")
             p.rect(W / 2 - 286, y + 24, 572, 3, "#d4a017")
             p.circle(W / 2 - 262, y + 13, 11, ("#ffd23f", "#c9ced6", "#cd7f32")[i] if i < 3 else INK)
@@ -2071,6 +2165,16 @@ class Game:
             for e in events:
                 if e.type == pygame.QUIT:
                     running = False
+                elif e.type == pygame.KEYDOWN and self.screen == "code":
+                    # typing a code into the safe (Use code, Oli)
+                    if e.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                        self.try_code()
+                    elif e.key == pygame.K_BACKSPACE:
+                        self.code_text = self.code_text[:-1]
+                    elif e.key == pygame.K_ESCAPE:
+                        self.go("home")
+                    elif e.unicode and e.unicode.isprintable() and len(self.code_text) < 16 and self.code_open_t is None:
+                        self.code_text += e.unicode
                 elif e.type == pygame.KEYDOWN and self.screen == "end" and self.lb_pending:
                     # typing a name for the leaderboard
                     if e.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
@@ -2091,21 +2195,20 @@ class Game:
                         self.typed = (getattr(self, "typed", "") + e.unicode.lower())[-20:]
                         if self.typed.replace(" ", "").endswith("chickendefence"):  # secret code (Oli): unlocks Nugget the chicken
                             self.typed = ""
-                            self.save.stats["chicken"] = 1
-                            self.save.write()
-                            self.screen = "skin"
+                            self.screen = self.redeem("chickendefence")
                         if self.typed.endswith("hacking"):
                             self.typed = ""
-                            for b in BADGES:
-                                self.save.stats[b["id"]] = max(self.save.stats.get(b["id"], 0), b["goals"][2])
-                            self.save.write()
-                            self.screen = "badges"
+                            self.screen = self.redeem("hacking")
+                    elif e.key in (pygame.K_UP, pygame.K_DOWN) and self.screen == "leader":
+                        self.lb_scroll = max(0, min(getattr(self, "lb_max", 0), getattr(self, "lb_scroll", 0) + (56 if e.key == pygame.K_DOWN else -56)))
                     elif e.key in (pygame.K_UP, pygame.K_DOWN) and self.screen == "log":
                         self.log_scroll = max(0, min(self.log_max, self.log_scroll + (60 if e.key == pygame.K_DOWN else -60)))
                     elif e.key == pygame.K_ESCAPE and self.screen == "pbadges":
                         self.screen = "pause"
                     elif e.key == pygame.K_ESCAPE and self.screen != "home":
                         self.screen = "home"
+                elif e.type == pygame.MOUSEWHEEL and self.screen == "leader":
+                    self.lb_scroll = max(0, min(getattr(self, "lb_max", 0), getattr(self, "lb_scroll", 0) - e.y * 56))
                 elif e.type == pygame.MOUSEWHEEL and self.screen == "log":
                     self.log_scroll = max(0, min(self.log_max, self.log_scroll - e.y * 40))
                 elif e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
@@ -2132,7 +2235,7 @@ class Game:
                 pen.m, pen.alpha = m, a
                 pen.text(*args)
             Pen.square = True
-            if self.screen in ("home", "gun", "skin", "badges", "log", "reset", "leader") and not self.cam_ready():
+            if self.screen in ("home", "gun", "skin", "badges", "log", "reset", "leader", "code") and not self.cam_ready():
                 pass  # menus appear once the camera reaches their room
             elif self.screen == "home":
                 self.draw_home()
@@ -2154,6 +2257,8 @@ class Game:
                 self.draw_log()
             elif self.screen == "leader":
                 self.draw_leader()
+            elif self.screen == "code":
+                self.draw_code()
             self.draw_hud()
             self.win.blit(self.field, (0, HUD_H))
             pygame.display.flip()
