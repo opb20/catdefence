@@ -193,6 +193,7 @@ UPDATES = [
     ("m", "Click any run on the leaderboard to see its info page: weapon, cat, time on each level, and its place with that weapon."),
     ("M", "Big update! Play now lets you choose Levels or a new Tutorial. Accounts are here: Sign In or Create an Account with a 4 digit PIN, and click a run to see the player's profile with weapon medals. A secret cat has appeared... The update size key was removed from the Update log."),
     ("p", "The tutorial's King blob now has 200 health and his backup has 20 health."),
+    ("p", "Your progress (badges, unlocked cats and weapons) is now saved to your account, so signing in on another device brings it with you."),
 ]
 
 
@@ -312,12 +313,16 @@ class Save:
         except (OSError, ValueError):
             pass
 
+    on_write = None  # the game sets this to save your progress to your account too
+
     def write(self):
         try:
             with open(SAVE_FILE, "w") as f:
                 json.dump(self.data, f)
         except OSError:
             pass
+        if self.on_write:
+            self.on_write()
 
     @property
     def stats(self):
@@ -499,6 +504,10 @@ class Game:
         self.p = Pen(self.field)
         self.clock = pygame.time.Clock()
         self.save = Save()
+        self.cloud_ok, self.cloud_timer = False, None
+        self.save.on_write = self.cloud_soon
+        if self.account() and SB_URL.startswith("http"):
+            threading.Thread(target=self.cloud_pull, daemon=True).start()
         self.t = 0.0
         self.S = None
         self.screen = "home"
@@ -776,6 +785,7 @@ class Game:
             got = self.claim_runs()
             self.world = None
             self.refresh_fav()
+            self.cloud_pull()
             self.ac_msg = ""
             self.ac_note = f"Welcome, {self.account()['name']}!" + (f" {got} old run{'s are' if got > 1 else ' is'} now yours." if got > 0 else "")
             self.screen = "account"
@@ -807,16 +817,75 @@ class Game:
         except Exception:
             pass
 
-    def check_medal(self):
+    def check_medal(self, rows=None):
         """Secret cat (Oli): a top 3 world run earns your most used cat a medal (gold 1st, silver 2nd, bronze 3rd)."""
         a, mine = self.account(), self.save.data.get("myruns", [])
-        for i, e in enumerate((self.world or [])[:3]):
+        for i, e in enumerate(((self.world if rows is None else rows) or [])[:3]):
             if (a and e.get("uid") == a["id"]) or (e.get("id") is not None and e["id"] in mine):
                 st = self.save.stats
                 if not st.get("medal") or i + 1 < st["medal"]:
                     st["medal"] = i + 1
                     self.save.write()
                 break
+
+    # your progress (badges, unlocked cats and weapons, the medal) is kept in your account so it follows you to any computer
+    def sb_auth(self, path, body=None, prefer=None):
+        headers = {"apikey": SB_KEY, "Content-Type": "application/json"}
+        tok = self.token()
+        if tok:
+            headers["Authorization"] = "Bearer " + tok
+        if prefer:
+            headers["Prefer"] = prefer
+        req = urllib.request.Request(SB_URL + "/rest/v1/" + path, data=body, headers=headers, method="POST" if body else "GET")
+        with urllib.request.urlopen(req, timeout=8) as r:
+            return r.read()
+
+    def cloud_pull(self):
+        a = self.account()
+        if not a:
+            return
+        self.cloud_ok = False
+        try:
+            rows = json.loads(self.sb_auth(f"progress?select=data&user_id=eq.{a['id']}"))
+        except Exception:
+            return
+        if not self.account():
+            return
+        d = (rows[0].get("data") if rows else None) or {}
+        st = self.save.stats
+        for k, x in (d.get("stats") or {}).items():
+            if isinstance(x, (int, float)):
+                st[k] = (min(st[k], x) if st.get(k) else x) if k == "medal" else max(st.get(k, 0), x)
+        rev = self.save.data.setdefault("revealed", [])
+        rev.extend(x for x in d.get("revealed") or [] if x not in rev)
+        self.cloud_ok = True
+        try:
+            w = json.loads(self.sb("scores?select=id,user_id&order=time.asc&limit=3"))
+            self.check_medal([{"id": e.get("id"), "uid": e.get("user_id")} for e in w])
+        except Exception:
+            pass
+        self.save.write()
+        self.cloud_push()
+
+    def cloud_soon(self):
+        if not (self.cloud_ok and self.account()):
+            return
+        if self.cloud_timer:
+            self.cloud_timer.cancel()
+        self.cloud_timer = threading.Timer(1.5, self.cloud_push)
+        self.cloud_timer.daemon = True
+        self.cloud_timer.start()
+
+    def cloud_push(self):
+        a = self.account()
+        if not (self.cloud_ok and a):
+            return
+        row = {"user_id": a["id"], "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+               "data": {"stats": dict(self.save.stats), "revealed": list(self.save.data.get("revealed", []))}}
+        try:
+            self.sb_auth("progress?on_conflict=user_id", json.dumps(row).encode(), "resolution=merge-duplicates")
+        except Exception:
+            pass
 
     def draw_medal(self, p, place):
         c, d = MEDAL_COL.get(place, MEDAL_COL[3])
@@ -835,6 +904,7 @@ class Game:
             self.button("My profile", bx, 214, 260, 50, lambda: self.open_profile(a["id"], a["name"], "account"), True)
 
             def out():
+                self.cloud_ok = False
                 self.save_account(None)
                 self.save.data.pop("favcat", None)
                 self.ac_note = "Signed out"

@@ -334,7 +334,7 @@ SKINS.goldie={name:'Goldie',body:'#f5c518',tail:'#d4a017',belly:'#fff1a8',stripe
 SKINS.grape.locked=()=>(STATS.kings||0)<1;SKINS.grape.lockMsg='Beat King blob to unlock';
 const BADGE_GOLD={kills:250,best:10,tnt:100,kings:5,blocked:25,games:8,archers:50,armours:30};
 for(const k in SKINS){const sk=SKINS[k];if(sk.badge){sk.locked=()=>(STATS[sk.badge]||0)<BADGE_GOLD[sk.badge];sk.lockMsg='Get gold on '+{kills:'Blob Buster',best:'Desert Explorer',kings:'King Slayer',blocked:'They Really Hate You',games:'Loyal Guard'}[sk.badge]}}
-const store={get(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const store={get(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}if(k==='catdef-stats'||k==='catdef-revealed')cloudSoon()}};
 let STATS={};try{STATS=JSON.parse(store.get('catdef-stats','{}'))||{}}catch(e){STATS={}}
 const SEL={gun:store.get('catdef-gun','blaster'),skin:store.get('catdef-skin','ginger')};
 if(!GUNS[SEL.gun]||GUNS[SEL.gun].locked?.())SEL.gun='blaster';if(!SKINS[SEL.skin]||SKINS[SEL.skin].locked?.())SEL.skin='ginger';
@@ -527,7 +527,8 @@ const UPDATES=[
   ["m","New Use code button: a safe drops into the castle, type a secret code to open it! Leaderboards now show the top 100 times. Scroll down to see them all."],
   ["m","Click any run on the leaderboard to see its info page: weapon, cat, time on each level, and its place with that weapon."],
   ["M","Big update! Play now lets you choose Levels or a new Tutorial. Accounts are here: Sign In or Create an Account with a 4 digit PIN, and click a run to see the player's profile with weapon medals. A secret cat has appeared... The update size key was removed from the Update log."],
-  ["p","The tutorial's King blob now has 200 health and his backup has 20 health."]];
+  ["p","The tutorial's King blob now has 200 health and his backup has 20 health."],
+  ["p","Your progress (badges, unlocked cats and weapons) is now saved to your account, so signing in on another device brings it with you."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -702,7 +703,7 @@ async function accountSubmit(){
       if(!d.access_token)throw {msg:'Accounts need "Confirm email" turned off in Supabase'}}
     else d=await authPost('token?grant_type=password',{email:acctEmail(n),password:acctPass(pin)});
     saveAccount(d);store.set('catdef-name',ACCOUNT.name);
-    const got=await claimRuns();WORLD=null;await refreshFav();
+    const got=await claimRuns();WORLD=null;await refreshFav();await cloudPull();
     m.textContent='';showAccount('Welcome, '+ACCOUNT.name+'!'+(got>0?' '+got+' old run'+(got>1?'s are':' is')+' now yours.':''));
   }catch(e){const t=JSON.stringify(e);
     m.textContent=e.msg||(/already|registered|exists/i.test(t)?'That username is taken. Try another!':/invalid/i.test(t)?'Wrong username or PIN':/rate|seconds/i.test(t)?'Too many tries. Wait a minute and try again':'Couldn\'t reach the server. Check your internet!')}
@@ -711,7 +712,7 @@ function showAccount(msg){
   document.getElementById('acIn').hidden=!ACCOUNT;document.getElementById('acOut').hidden=!!ACCOUNT;
   document.getElementById('acWho').textContent=ACCOUNT?'Signed in as '+ACCOUNT.name:'Sign in to keep your name on the world leaderboard';
   document.getElementById('acNote').textContent=msg||'';show('pAccount')}
-function signOut(){saveAccount(null);store.set('catdef-favcat','');showAccount('Signed out')}
+function signOut(){CLOUD_OK=false;saveAccount(null);store.set('catdef-favcat','');showAccount('Signed out')}
 // your most used cat (from your runs on the world board) wears the medal on the secret cat
 async function refreshFav(){
   if(!ACCOUNT)return;
@@ -719,11 +720,30 @@ async function refreshFav(){
     const f=mostUsed(d.map(x=>x.skin));if(f&&f!=='champion')store.set('catdef-favcat',f)}catch(e){}}
 function mostUsed(list){const c={};for(const x of list)if(x)c[x]=(c[x]||0)+1;return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||null}
 // secret cat (Oli): anyone with a top 3 world run gets their most used cat wearing a medal (gold 1st, silver 2nd, bronze 3rd)
-function checkMedal(){
-  if(!WORLD)return;const mine=JSON.parse(store.get('catdef-myruns','[]'));
-  for(let i=0;i<Math.min(3,WORLD.length);i++){const e=WORLD[i];
+function checkMedal(list=WORLD){
+  if(!list)return;const mine=JSON.parse(store.get('catdef-myruns','[]'));
+  for(let i=0;i<Math.min(3,list.length);i++){const e=list[i];
     if((ACCOUNT&&e.uid===ACCOUNT.id)||(e.id!=null&&mine.includes(e.id))){
       if(!STATS.medal||i+1<STATS.medal){STATS.medal=i+1;store.set('catdef-stats',JSON.stringify(STATS))}break}}}
+// your progress (badges, unlocked cats and weapons, the medal) is kept in your account so it follows you to any device
+let CLOUD_OK=false,CLOUD_T=0;
+function mergeStats(a,b){const o={...a};for(const k in b){const x=b[k];if(typeof x!=='number')continue;
+  o[k]=k==='medal'?(o[k]?Math.min(o[k],x):x):Math.max(o[k]||0,x)}return o}
+async function cloudPull(){
+  if(!ACCOUNT)return;CLOUD_OK=false;
+  try{const r=await fetch(SB_URL+'/rest/v1/progress?select=data&user_id=eq.'+ACCOUNT.id,{headers:await sbAuthHeaders()});if(!r.ok)return;
+    const d=(await r.json())[0]?.data||{};if(!ACCOUNT)return;
+    STATS=mergeStats(STATS,d.stats||{});for(const x of d.revealed||[])REVEALED.add(x);
+    try{localStorage.setItem('catdef-stats',JSON.stringify(STATS));localStorage.setItem('catdef-revealed',JSON.stringify([...REVEALED]))}catch(e){}
+    CLOUD_OK=true;
+    try{const w=await (await fetch(SB_URL+'/rest/v1/scores?select=id,user_id&order=time.asc&limit=3',{headers:{apikey:SB_KEY}})).json();
+      checkMedal(w.map(e=>({id:e.id,uid:e.user_id})))}catch(e){}
+    cloudPush()}catch(e){}}
+function cloudSoon(){if(!CLOUD_OK||!ACCOUNT)return;clearTimeout(CLOUD_T);CLOUD_T=setTimeout(cloudPush,1500)}
+async function cloudPush(){
+  if(!CLOUD_OK||!ACCOUNT)return;
+  try{await fetch(SB_URL+'/rest/v1/progress?on_conflict=user_id',{method:'POST',headers:{...await sbAuthHeaders(),'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},
+    body:JSON.stringify({user_id:ACCOUNT.id,data:{stats:STATS,revealed:[...REVEALED]},updated_at:new Date().toISOString()})})}catch(e){}}
 const MEDAL_COL={1:['#ffd23f','#b8860b'],2:['#e3e8ee','#8b95a3'],3:['#e09a5a','#8a4a1a']};
 function drawMedal(place){
   const [c,d]=MEDAL_COL[place]||MEDAL_COL[3];
@@ -1648,6 +1668,7 @@ function loop(ts){
 
 function boot(d){
   if(d&&d.S&&d.S.mode==='play'){S=d.S;over.hidden=true;VIEW='desert'}
+  if(ACCOUNT)cloudPull();
   requestAnimationFrame(loop);
 }
 window.claude?.hot?.snapshot?.(()=>({S}));
