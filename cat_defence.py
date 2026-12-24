@@ -196,6 +196,7 @@ UPDATES = [
     ("p", "Your progress (badges, unlocked cats and weapons) is now saved to your account, so signing in on another device brings it with you."),
     ("p", "Signing out now leaves a fresh guest game on that device. Your account keeps all its progress, ready for when you sign back in."),
     ("p", "Signing back in always gives the Champion cat back if you still hold a top 3 world run."),
+    ("p", "Switching straight to another account no longer carries the last account's progress or Champion cat over."),
 ]
 
 
@@ -782,6 +783,14 @@ class Game:
                     raise RuntimeError('Accounts need "Confirm email" turned off in Supabase')
             else:
                 d = self.auth_post("token?grant_type=password", {"email": self.acct_email(n), "password": self.acct_pass(pin)})
+            old = self.account()
+            if old and old["id"] != d["user"]["id"]:  # switching straight to another account starts fresh, like signing out first (Oli)
+                self.cloud_ok = False
+                if self.cloud_timer:
+                    self.cloud_timer.cancel()
+                self.reset_progress()
+                for k in ("favcat", "myruns"):
+                    self.save.data.pop(k, None)
             self.save_account(d)
             self.save.data["name"] = self.account()["name"]
             got = self.claim_runs()
@@ -823,7 +832,7 @@ class Game:
         """Secret cat (Oli): a top 3 world run earns your most used cat a medal (gold 1st, silver 2nd, bronze 3rd)."""
         a, mine = self.account(), self.save.data.get("myruns", [])
         for i, e in enumerate(((self.world if rows is None else rows) or [])[:3]):
-            if (a and e.get("uid") == a["id"]) or (e.get("id") is not None and e["id"] in mine):
+            if (e.get("uid") == a["id"]) if a else (e.get("id") is not None and e["id"] in mine):
                 st = self.save.stats
                 if not st.get("medal") or i + 1 < st["medal"]:
                     st["medal"] = i + 1
@@ -849,6 +858,7 @@ class Game:
         self.cloud_ok = False
         try:  # the medal comes from the world board itself, so it is checked even if the saved progress can't be loaded
             w = json.loads(self.sb("scores?select=id,user_id&order=time.asc&limit=3"))
+            self.save.stats.pop("medal", None)  # it belongs to the account alone, never carried over
             self.check_medal([{"id": e.get("id"), "uid": e.get("user_id")} for e in w])
         except Exception:
             pass
@@ -862,7 +872,8 @@ class Game:
         st = self.save.stats
         for k, x in (d.get("stats") or {}).items():
             if isinstance(x, (int, float)):
-                st[k] = (min(st[k], x) if st.get(k) else x) if k == "medal" else max(st.get(k, 0), x)
+                if k != "medal":
+                    st[k] = max(st.get(k, 0), x)
         rev = self.save.data.setdefault("revealed", [])
         rev.extend(x for x in d.get("revealed") or [] if x not in rev)
         self.cloud_ok = True

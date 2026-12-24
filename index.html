@@ -530,7 +530,8 @@ const UPDATES=[
   ["p","The tutorial's King blob now has 200 health and his backup has 20 health."],
   ["p","Your progress (badges, unlocked cats and weapons) is now saved to your account, so signing in on another device brings it with you."],
   ["p","Signing out now leaves a fresh guest game on that device. Your account keeps all its progress, ready for when you sign back in."],
-  ["p","Signing back in always gives the Champion cat back if you still hold a top 3 world run."]];
+  ["p","Signing back in always gives the Champion cat back if you still hold a top 3 world run."],
+  ["p","Switching straight to another account no longer carries the last account's progress or Champion cat over."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -704,6 +705,9 @@ async function accountSubmit(){
     if(ACCT_MODE==='new'){d=await authPost('signup',{email:acctEmail(n),password:acctPass(pin),data:{username:n}});
       if(!d.access_token)throw {msg:'Accounts need "Confirm email" turned off in Supabase'}}
     else d=await authPost('token?grant_type=password',{email:acctEmail(n),password:acctPass(pin)});
+    // switching straight to another account starts from a fresh game, like signing out first (Oli)
+    if(ACCOUNT&&ACCOUNT.id!==d.user.id){CLOUD_OK=false;clearTimeout(CLOUD_T);resetLocal();
+      for(const k of ['catdef-favcat','catdef-myruns'])try{localStorage.removeItem(k)}catch(e){}}
     saveAccount(d);store.set('catdef-name',ACCOUNT.name);
     const got=await claimRuns();WORLD=null;await refreshFav();await cloudPull();
     m.textContent='';showAccount('Welcome, '+ACCOUNT.name+'!'+(got>0?' '+got+' old run'+(got>1?'s are':' is')+' now yours.':''));
@@ -727,17 +731,18 @@ function mostUsed(list){const c={};for(const x of list)if(x)c[x]=(c[x]||0)+1;ret
 function checkMedal(list=WORLD){
   if(!list)return;const mine=JSON.parse(store.get('catdef-myruns','[]'));
   for(let i=0;i<Math.min(3,list.length);i++){const e=list[i];
-    if((ACCOUNT&&e.uid===ACCOUNT.id)||(e.id!=null&&mine.includes(e.id))){
+    if(ACCOUNT?e.uid===ACCOUNT.id:(e.id!=null&&mine.includes(e.id))){
       if(!STATS.medal||i+1<STATS.medal){STATS.medal=i+1;store.set('catdef-stats',JSON.stringify(STATS))}break}}}
 // your progress (badges, unlocked cats and weapons, the medal) is kept in your account so it follows you to any device
 let CLOUD_OK=false,CLOUD_T=0;
 function mergeStats(a,b){const o={...a};for(const k in b){const x=b[k];if(typeof x!=='number')continue;
-  o[k]=k==='medal'?(o[k]?Math.min(o[k],x):x):Math.max(o[k]||0,x)}return o}
+  if(k!=='medal')o[k]=Math.max(o[k]||0,x)}return o}
 async function cloudPull(){
   if(!ACCOUNT)return;CLOUD_OK=false;
   // the medal comes from the world board itself, so it is checked even if the saved progress can't be loaded
+  // and it belongs to the account alone, never carried over from another account or a guest game
   try{const w=await (await fetch(SB_URL+'/rest/v1/scores?select=id,user_id&order=time.asc&limit=3',{headers:{apikey:SB_KEY}})).json();
-    checkMedal(w.map(e=>({id:e.id,uid:e.user_id})))}catch(e){}
+    if(!Array.isArray(w))throw 0;delete STATS.medal;store.set('catdef-stats',JSON.stringify(STATS));checkMedal(w.map(e=>({id:e.id,uid:e.user_id})))}catch(e){}
   try{const r=await fetch(SB_URL+'/rest/v1/progress?select=data&user_id=eq.'+ACCOUNT.id,{headers:await sbAuthHeaders()});if(!r.ok)return;
     const d=(await r.json())[0]?.data||{};if(!ACCOUNT)return;
     STATS=mergeStats(STATS,d.stats||{});for(const x of d.revealed||[])REVEALED.add(x);
