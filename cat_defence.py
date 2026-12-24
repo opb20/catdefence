@@ -22,6 +22,8 @@ import math
 import os
 import random
 import threading
+import time
+import urllib.error
 import urllib.request
 
 import pygame
@@ -35,7 +37,7 @@ CASTLE = 48              # width of the cardboard castle on the left
 WALL = 70                # thickness of the castle wall on the walk out
 PAN_TIME = 1.8           # seconds for the walk from home to the desert
 INSIDE_CAT = (170, H - 128)  # where the cat sits on its cushion at home
-INSIDE_SCREENS = ("home", "gun", "skin", "badges", "reset", "pan", "reveal", "log", "leader", "code", "run")
+INSIDE_SCREENS = ("home", "gun", "skin", "badges", "reset", "pan", "reveal", "log", "leader", "code", "run", "playmenu", "account", "acform", "profile")
 REVEAL_GROW = 2.2         # seconds the silhouette grows before the new cat or weapon is revealed
 WAVES = 10
 TNT_DMG, TNT_RADIUS = 20, 140
@@ -47,6 +49,33 @@ PIXEL_FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Jersey10.
 # global leaderboard (Oli): times are shared online through Supabase; the computer's own board still works offline
 SB_URL = "https://wmiwgrwdjooqwupdcyck.supabase.co"
 SB_KEY = "sb_publishable_72h2AHZnF1XiPqljm-0SJg_pzIhScRA"
+MEDAL_COL = {1: ("#ffd23f", "#b8860b"), 2: ("#e3e8ee", "#8b95a3"), 3: ("#e09a5a", "#8a4a1a")}
+
+
+def most_used(items):
+    c = {}
+    for x in items:
+        if x:
+            c[x] = c.get(x, 0) + 1
+    return max(c, key=c.get) if c else None
+
+
+def ordinal(n):
+    return f"{n}{'th' if 10 < n % 100 < 14 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+# tutorial (Oli): learn to move and shoot, then 1v1 battles against every kind of blob, ending with a 100 health King
+TUT_STEPS = [
+    dict(k="move", title="Moving", tip="Press Up and Down to move"),
+    dict(k="shoot", title="Shooting", tip="Press Space to shoot. Hold it to keep firing!"),
+    dict(k="axe", title="Battle 1: Axe blob", tip="Shoot it before it reaches your castle!"),
+    dict(k="sword", title="Battle 2: Sword blob", tip="Sword blobs are tougher: 60 health"),
+    dict(k="bow", title="Battle 3: Archer blob", tip="Its arrows stun you for 1 second. Dodge them!"),
+    dict(k="shield", title="Battle 4: Shield blob", tip="Its shield blocks some of your shots. Keep firing!"),
+    dict(k="armour", title="Battle 5: Armour blob", tip="Armour blobs have 100 health!"),
+    dict(k="tnt", title="Battle 6: TNT blob", tip="It runs up and down. Hit it to blow it up!"),
+    dict(k="king", title="Final battle: King blob", tip="100 health, and he summons backup! Don't let him reach the castle"),
+]
 PIX = 3                  # pixel-art block size
 SAVE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cat_defence_save.json")
 
@@ -162,6 +191,7 @@ UPDATES = [
     ("p", "The secret weapon now fires 8 bullets per second."),
     ("m", "New Use code button: a safe drops into the castle, type a secret code to open it! Leaderboards now show the top 100 times. Scroll down to see them all."),
     ("m", "Click any run on the leaderboard to see its info page: weapon, cat, time on each level, and its place with that weapon."),
+    ("M", "Big update! Play now lets you choose Levels or a new Tutorial. Accounts are here: Sign In or Create an Account with a 4 digit PIN, and click a run to see the player's profile with weapon medals. A secret cat has appeared... The update size key was removed from the Update log."),
 ]
 
 
@@ -200,7 +230,7 @@ GUN_RARITY = {"blaster": "common", "scatter": "common", "cannon": "common", "awp
               "minigun": "rare", "dynamite": "epic", "wildfire": "legendary", "clucker": "secret"}
 SKIN_RARITY = {"ginger": "common", "black": "common", "calico": "common", "white": "common", "grape": "rare",
                "ninja": "rare", "sandy": "rare", "kingcat": "epic", "cardboard": "epic", "goldie": "legendary",
-               "oreo": "special", "tabby": "special", "moshimaali": "special", "vespersaffy": "special", "chicken": "secret"}
+               "oreo": "special", "tabby": "special", "moshimaali": "special", "vespersaffy": "special", "chicken": "secret", "champion": "secret"}
 
 # the two brothers drawn by the Moshi & Maali skin (not pickable on their own)
 DUO_SKINS = {
@@ -222,6 +252,8 @@ SKINS = {
     "calico": dict(name="Cheesecake", body="#f4f1ea", tail="#2b2b33", belly="#ffffff", stripe="#f4f1ea", eye="#1d3b12", whisk="#9a8f80", patch=("#f3922b", "#2b2b33")),
     "moshimaali": dict(name="Moshi & Maali", duo=("moshi", "maali")),  # two tabby brothers sharing one gun
     "vespersaffy": dict(name="Vesper & Saffy", duo=("saffy", "vesper")),  # two grey sisters, Vesper behind on the left
+    # Champion (Oli): secret cat for a top 3 world run: your most used cat wearing a gold, silver or bronze medal
+    "champion": dict(name="Champion", body="#e8893a", tail="#d0702a", belly="#fff1dc", stripe="#c4621f", eye="#2f9e44", whisk="#ffffff", unlock="medal", lock_msg="Secret!"),
     "chicken": dict(name="Nugget", body="#fbf8f1", tail="#e6dfd0", belly="#ffffff", stripe="#fbf8f1", eye="#111111", whisk="#fbf8f1", chicken=True, unlock="chicken", lock_msg="Secret! Type the code on the home screen"),  # a chicken who thinks it's a cat
     "oreo": dict(name="Oreo", body="#f7f5f0", tail="#2a2522", belly="#ffffff", stripe="#4a3e35", eye="#8f9a3c", whisk="#9a8f80", oreo=True),
     # gold badge rewards
@@ -498,6 +530,8 @@ class Game:
             return self.save.stats.get("tnt", 0) < 100
         if item.get("unlock") == "chicken":
             return not self.save.stats.get("chicken")
+        if item.get("unlock") == "medal":
+            return not self.save.stats.get("medal")
         if item.get("badge"):
             b = BADGE_BY_ID[item["badge"]]
             return self.save.stats.get(b["id"], 0) < b["goals"][2]
@@ -582,6 +616,8 @@ class Game:
         return "Get gold on " + BADGE_BY_ID[item["badge"]]["name"]
 
     def stat(self, sid, v, keep_max=False):
+        if self.S and self.S.get("tut"):
+            return  # the tutorial doesn't count toward badges
         b = BADGE_BY_ID[sid]
         st = self.save.stats
         old = st.get(sid, 0)
@@ -652,7 +688,7 @@ class Game:
     def start(self):
         self.lb_pending = None
         # home is inside the castle: Play first walks the cat out through the wall to the desert
-        if self.screen == "home":
+        if self.screen in ("home", "playmenu"):
             self.screen, self.pan = "pan", 0.0
             return
         self.S = dict(mode="play", wave=1, banner=2, cat_y=H / 2, fires=[], blobs=self.wave(1), arrows=[],
@@ -660,8 +696,344 @@ class Game:
                       up=False, msg=0, tnts=[], booms=[], tnt_t=6 + random.random() * 5, toast=None,
                       first_king=False, why="")
         self.screen = "play"
+        if getattr(self, "tut_mode", False):
+            self.S.update(blobs=[], banner=0, tnt_t=1e9, tut=dict(i=0, up=0, down=0, shots=0, started=False, done=0, again=0, ban=0))
+            self.tut_begin()
+            return
         self.stat("games", 1)
         self.stat("best", 1, True)
+
+    # ------------------------------------------------ accounts (Oli): a 1-16 character username and a 4 digit PIN
+    # Supabase sign-in needs an email and a 6+ character password, so both are made from the username and PIN
+    @staticmethod
+    def acct_email(n):
+        return "u" + n.strip().lower().encode().hex() + "@catdefence.app"
+
+    @staticmethod
+    def acct_pass(pin):
+        return "catdef-" + pin + "-meow"
+
+    def account(self):
+        return self.save.data.get("account")
+
+    def save_account(self, d):
+        if d:
+            old = self.account() or {}
+            self.save.data["account"] = dict(id=d["user"]["id"], name=(d["user"].get("user_metadata") or {}).get("username") or old.get("name"),
+                                             at=d["access_token"], rt=d["refresh_token"], exp=time.time() + d.get("expires_in", 3600))
+        else:
+            self.save.data.pop("account", None)
+        self.save.write()
+
+    def auth_post(self, path, body):
+        req = urllib.request.Request(SB_URL + "/auth/v1/" + path, data=json.dumps(body).encode(), method="POST",
+                                     headers={"apikey": SB_KEY, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            raise RuntimeError(e.read().decode(errors="replace"))
+
+    def token(self):
+        a = self.account()
+        if not a:
+            return None
+        if a["exp"] - 60 < time.time():
+            try:
+                self.save_account(self.auth_post("token?grant_type=refresh_token", {"refresh_token": a["rt"]}))
+            except Exception:
+                return None
+        return self.account()["at"]
+
+    def open_acform(self, mode):
+        self.ac_mode, self.ac_name, self.ac_pin, self.ac_field, self.ac_msg, self.ac_busy = mode, "", "", 0, "", False
+        self.screen = "acform"
+
+    def ac_submit(self):
+        if self.ac_busy:
+            return
+        n, pin = self.ac_name.strip(), self.ac_pin
+        if not (1 <= len(n) <= 16 and all(c.isascii() and (c.isalnum() or c in " _.-") for c in n)):
+            self.ac_msg = "Usernames are 1 to 16 letters, numbers, spaces, _ - or ."
+            return
+        if not (len(pin) == 4 and pin.isdigit()):
+            self.ac_msg = "Your PIN must be exactly 4 digits"
+            return
+        self.ac_busy, self.ac_msg = True, "Creating your account..." if self.ac_mode == "new" else "Signing in..."
+        threading.Thread(target=self.ac_job, args=(n, pin), daemon=True).start()
+
+    def ac_job(self, n, pin):
+        try:
+            if self.ac_mode == "new":
+                d = self.auth_post("signup", {"email": self.acct_email(n), "password": self.acct_pass(pin), "data": {"username": n}})
+                if not d.get("access_token"):
+                    raise RuntimeError('Accounts need "Confirm email" turned off in Supabase')
+            else:
+                d = self.auth_post("token?grant_type=password", {"email": self.acct_email(n), "password": self.acct_pass(pin)})
+            self.save_account(d)
+            self.save.data["name"] = self.account()["name"]
+            got = self.claim_runs()
+            self.world = None
+            self.refresh_fav()
+            self.ac_msg = ""
+            self.ac_note = f"Welcome, {self.account()['name']}!" + (f" {got} old run{'s are' if got > 1 else ' is'} now yours." if got > 0 else "")
+            self.screen = "account"
+        except Exception as e:
+            t = str(e)
+            self.ac_msg = (t if "Confirm email" in t else "That username is taken. Try another!" if any(w in t.lower() for w in ("already", "registered", "exists"))
+                           else "Wrong username or PIN" if "invalid" in t.lower() else "Too many tries. Wait a minute and try again" if "rate" in t.lower()
+                           else "Couldn't reach the server. Check your internet!")
+        self.ac_busy = False
+
+    def claim_runs(self):
+        """Every run saved under your name before you made the account becomes yours."""
+        try:
+            return int(json.loads(self.sb("rpc/claim_runs", b"{}")))
+        except Exception:
+            return 0
+
+    def refresh_fav(self):
+        """Your most used cat (from your runs on the world board) wears the medal on the secret cat."""
+        a = self.account()
+        if not a:
+            return
+        try:
+            d = json.loads(self.sb(f"scores?select=skin&user_id=eq.{a['id']}"))
+            f = most_used([x.get("skin") for x in d])
+            if f and f != "champion":
+                self.save.data["favcat"] = f
+                self.save.write()
+        except Exception:
+            pass
+
+    def check_medal(self):
+        """Secret cat (Oli): a top 3 world run earns your most used cat a medal (gold 1st, silver 2nd, bronze 3rd)."""
+        a, mine = self.account(), self.save.data.get("myruns", [])
+        for i, e in enumerate((self.world or [])[:3]):
+            if (a and e.get("uid") == a["id"]) or (e.get("id") is not None and e["id"] in mine):
+                st = self.save.stats
+                if not st.get("medal") or i + 1 < st["medal"]:
+                    st["medal"] = i + 1
+                    self.save.write()
+                break
+
+    def draw_medal(self, p, place):
+        c, d = MEDAL_COL.get(place, MEDAL_COL[3])
+        p.poly([(-14, 2), (-8, 2), (-3, 20), (-9, 20)], "#d62828")
+        p.poly([(4, 2), (10, 2), (-1, 20), (-7, 20)], "#2a6fd6")
+        p.circle(-5, 26, 9, d)
+        p.circle(-5, 26, 7, c)
+
+    def draw_account(self):
+        self.dim()
+        p, a = self.p, self.account()
+        self.title("Account", 150)
+        p.text(f"Signed in as {a['name']}" if a else "Sign in to keep your name on the world leaderboard", W / 2, 190, 18, CREAM, "center")
+        bx = W / 2 - 130
+        if a:
+            self.button("My profile", bx, 214, 260, 50, lambda: self.open_profile(a["id"], a["name"], "account"), True)
+
+            def out():
+                self.save_account(None)
+                self.save.data.pop("favcat", None)
+                self.ac_note = "Signed out"
+            self.button("Sign out", bx, 274, 260, 50, out)
+        else:
+            self.button("Sign In", bx, 214, 260, 50, lambda: self.open_acform("in"), True)
+            self.button("Create an Account", bx, 274, 260, 50, lambda: self.open_acform("new"))
+        p.text(getattr(self, "ac_note", ""), W / 2, 356, 18, "#ffd23f", "center")
+        self.button("Back", W / 2 - 70, 380, 140, 44, lambda: self.go("home"))
+
+    def draw_acform(self):
+        self.dim()
+        p = self.p
+        new = self.ac_mode == "new"
+        self.title("Create an Account" if new else "Sign In", 110)
+        p.text("Pick a username (1 to 16 letters or numbers) and a 4 digit PIN. Don't use a real password!" if new
+               else "Type your username and 4 digit PIN", W / 2, 146, 15, CREAM, "center")
+        caret = "|" if int(self.t * 2) % 2 else ""
+        for i, (val, ph, y) in enumerate(((self.ac_name, "Username", 166), ("*" * len(self.ac_pin), "PIN", 226))):
+            r = pygame.Rect(W / 2 - 140, y, 280, 46)
+            p.rect(r.x, r.y, r.w, r.h, ORANGE if self.ac_field == i else INK)
+            p.rect(r.x + 4, r.y + 4, r.w - 8, r.h - 8, "#fff4e0")
+            p.text((val + (caret if self.ac_field == i else "")) if val or self.ac_field == i else ph, W / 2, y + 31, 22, INK if val else "#3a1d1077", "center")
+            self.buttons.append((r, lambda i=i: setattr(self, "ac_field", i)))
+        p.text(self.ac_msg, W / 2, 304, 17, "#ffd23f", "center")
+        self.button("Create account" if new else "Sign in", W / 2 - 190, 330, 180, 50, self.ac_submit, True)
+        self.button("Back", W / 2 + 10, 330, 180, 50, lambda: self.go("account"))
+
+    # ------------------------------------------------ user profile (Oli)
+    def open_profile(self, uid, name, back):
+        self.prof = dict(name=name, state="loading", back=back)
+        self.screen = "profile"
+        threading.Thread(target=self.load_profile, args=(uid, self.prof), daemon=True).start()
+
+    def count_faster(self, q):
+        req = urllib.request.Request(SB_URL + "/rest/v1/scores?select=id&" + q, headers={"apikey": SB_KEY, "Prefer": "count=exact", "Range": "0-0"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            cr = r.headers.get("Content-Range") or ""
+        return int(cr.split("/")[-1]) if "/" in cr and cr.split("/")[-1].isdigit() else 0
+
+    def load_profile(self, uid, pr):
+        try:
+            runs = json.loads(self.sb(f"scores?select=*&order=time.asc&user_id=eq.{uid}"))
+            if not runs:
+                pr["state"] = "empty"
+                return
+            best = runs[0]
+            pr["best"], pr["runs"] = best["time"], len(runs)
+            pr["place"] = self.count_faster(f"time=lt.{best['time']}") + 1
+            medals = []
+            for gn in dict.fromkeys(r.get("gun") for r in runs if r.get("gun") in GUNS):
+                b = next(r for r in runs if r.get("gun") == gn)
+                pl = self.count_faster(f"gun=eq.{gn}&time=lt.{b['time']}") + 1
+                if pl <= 3:
+                    medals.append((gn, pl))
+            pr["medals"] = sorted(medals, key=lambda m: m[1])
+            pr["fg"], pr["fc"] = most_used([r.get("gun") for r in runs]), most_used([r.get("skin") for r in runs])
+            pr["state"] = "ok"
+        except Exception:
+            pr["state"] = "error"
+
+    def draw_profile(self):
+        self.dim()
+        p, pr = self.p, self.prof
+        self.title(f"{pr['name']}'s profile", 92)
+        if pr["state"] != "ok":
+            p.text({"loading": "Loading...", "empty": "No runs yet.", "error": "Couldn't load this profile. Check your internet!"}[pr["state"]], W / 2, 220, 18, CREAM, "center")
+        else:
+            fg = pr["fg"] if pr["fg"] in GUNS else None
+            fc = pr["fc"] if pr["fc"] in SKINS else None
+            p.rect(W / 2 - 250, 112, 500, 150, "#f2c77a")
+            surf = pygame.Surface((170, 120), pygame.SRCALPHA)
+            pen = Pen(surf)
+            pen.translate(52 - (CASTLE + 38), 0)
+            self.draw_cat(pen, 66, fc or "ginger", fg or "blaster")
+            self.field.blit(surf, (W / 2 - 240, 128))
+            tx = W / 2 - 60
+            p.text(f"Best run: {fmt_time(pr['best'])} ({ordinal(pr['place'])} in the world)", tx, 146, 19, "#b8430a")
+            p.text(f"Runs on the world board: {pr['runs']}", tx, 178, 16, INK)
+            p.text(f"Most used weapon: {GUNS[fg]['name'] if fg else 'not recorded'}", tx, 204, 16, INK)
+            p.text(f"Most used cat: {SKINS[fc]['name'] if fc else 'not recorded'}", tx, 230, 16, INK)
+            p.text("Weapon medals", W / 2, 292, 18, CREAM, "center")
+            ms = pr["medals"]
+            if not ms:
+                p.text("No top 3 places with any weapon yet.", W / 2, 330, 15, CREAM, "center")
+            for j, (gn, pl) in enumerate(ms):
+                cx, cy = W / 2 + (j - (len(ms) - 1) / 2) * 112, 350
+                c, d = MEDAL_COL[pl]
+                hexa = [(cx + math.cos(a) * 46, cy + math.sin(a) * 40) for a in (i * math.tau / 6 for i in range(6))]
+                p.poly(hexa, d)
+                p.poly([(cx + (x - cx) * .88, cy + (y - cy) * .88) for x, y in hexa], c)
+                p.save()
+                p.translate(cx - 38, cy - 4)
+                p.scale(.8)
+                self.draw_gun(p, gn, False)
+                p.restore()
+                p.text(f"{ordinal(pl)} - {GUNS[gn]['name']}", cx, cy + 58, 12, CREAM, "center")
+
+        def back():
+            self.screen = "run" if pr["back"] == "run" else "account"
+        self.button("Back", W / 2 - 70, 440, 140, 44, back)
+
+    def tut_begin(self):
+        T = self.S["tut"]
+        T.update(started=False, done=0, ban=0 if TUT_STEPS[T["i"]]["k"] in ("move", "shoot") else 2)
+
+    def tut_step(self, dt, keys):
+        S = self.S
+        T, st = S["tut"], TUT_STEPS[S["tut"]["i"]]
+        T["ban"] = max(0, T["ban"] - dt)
+        T["again"] = max(0, T["again"] - dt)
+        if T["done"]:
+            T["done"] -= dt
+            if T["done"] <= 0:
+                T["done"] = 0
+                T["i"] += 1
+                if T["i"] >= len(TUT_STEPS):
+                    S["mode"] = "tutdone"
+                    self.screen = "tutend"
+                else:
+                    self.tut_begin()
+            return
+        if st["k"] == "move":
+            T["up"] += dt if keys[pygame.K_UP] else 0
+            T["down"] += dt if keys[pygame.K_DOWN] else 0
+            if T["up"] > .35 and T["down"] > .35:
+                T["done"] = 1.2
+            return
+        if st["k"] == "shoot":
+            if T["shots"] >= 5:
+                T["done"] = 1.2
+            return
+        if T["ban"] > 0:
+            return
+        if not T["started"]:
+            T["started"] = True
+            if st["k"] == "tnt":
+                S["tnts"].append(dict(x=620, y=TOP + 40, vy=170, ph=0, gone=False, bounce=True))
+            else:
+                b = self.make_blob(st["k"], W + 40, lane_y(2), 3)
+                if st["k"] == "king":
+                    b["hp"] = b["max"] = 100
+                    b["summon"] = 3
+                S["blobs"].append(b)
+            return
+        if (not S["tnts"]) if st["k"] == "tnt" else all(b["dead"] for b in S["blobs"]):
+            T["done"] = 1.4
+
+    def draw_tut(self):
+        p, S = self.p, self.S
+        T = S["tut"]
+        st = TUT_STEPS[min(T["i"], len(TUT_STEPS) - 1)]
+        p.rect(W / 2 - 330, TOP + 8, 660, 62, "#3a1d10e6")
+        p.text("Nice!" if T["done"] else st["title"], W / 2, TOP + 34, 21, "#ffd23f", "center")
+        if T["done"]:
+            tip = "Get ready for the next one..." if T["i"] + 1 < len(TUT_STEPS) else "You did it!"
+        elif T["again"]:
+            tip = "It reached your castle! Try again"
+        elif st["k"] == "shoot":
+            tip = f"{st['tip']} ({min(5, T['shots'])}/5)"
+        else:
+            tip = st["tip"]
+        p.text(tip, W / 2, TOP + 58, 18, CREAM, "center")
+        if T["ban"] > 0 and not T["done"]:
+            p.alpha = min(1, T["ban"] * 1.5)
+            p.text(st["title"], W / 2, H / 2, 54, ORANGE, "center", True, INK, 4)
+            p.alpha = 1
+        if st["k"] == "move" and not T["done"]:  # arrows next to the cat turn green once you've moved that way
+            x, y, bob = CASTLE + 150, S["cat_y"], math.sin(self.t * 6) * 4
+            p.poly([(x, y - 62 + bob), (x - 18, y - 34 + bob), (x + 18, y - 34 + bob)], "#2f9e44" if T["up"] > .35 else INK)
+            p.poly([(x, y + 52 - bob), (x - 18, y + 24 - bob), (x + 18, y + 24 - bob)], "#2f9e44" if T["down"] > .35 else INK)
+
+    def draw_playmenu(self):
+        self.dim()
+        self.title("Play", 150)
+        bx = W / 2 - 130
+
+        def levels():
+            self.tut_mode = False
+            self.start()
+
+        def tutorial():
+            self.tut_mode = True
+            self.start()
+        self.button("Levels", bx, 200, 260, 52, levels, True)
+        self.button("Tutorial", bx, 264, 260, 52, tutorial)
+        self.p.text("New to Cat Defence? Try the tutorial first!", W / 2, 352, 16, CREAM, "center")
+        self.button("Back", W / 2 - 70, 380, 140, 44, lambda: self.go("home"))
+
+    def draw_tutend(self):
+        self.dim()
+        self.title("Tutorial complete!", 200)
+        self.p.text("Amazing! You beat every kind of blob, even the King.", W / 2, 244, 18, CREAM, "center")
+        self.p.text("You're ready to defend the cardboard castle for real.", W / 2, 268, 18, CREAM, "center")
+
+        def play1():
+            self.tut_mode = False
+            self.start()
+        self.button("Play level 1", W / 2 - 190, 300, 180, 52, play1, True)
+        self.button("Retreat to castle", W / 2 + 10, 300, 200, 52, lambda: self.go("home"))
 
     def end(self, win):
         S = self.S
@@ -671,7 +1043,7 @@ class Game:
             self.end_text = "You beat all 10 levels and defeated the mighty King blob! The blobs have fled the desert and your cardboard castle is safe. You're a true cat hero!"
             # leaderboard (Oli): a win records how long the whole run took, paused time not counted
             self.lb_pending = dict(t=S.get("time", 0), gun=S["gun"], skin=self.save.data["skin"], sp=S.get("splits", []))
-            self.lb_name = self.save.data.get("name", "")
+            self.lb_name = self.account()["name"] if self.account() else self.save.data.get("name", "")
             self.end_text += f" Your time: {fmt_time(self.lb_pending['t'])}."
         else:
             self.end_title = "Game over"
@@ -688,6 +1060,8 @@ class Game:
         S = self.S
         if not S or S["mode"] != "play" or S["cool"] > 0 or S["stun"] > 0:
             return
+        if S.get("tut"):
+            S["tut"]["shots"] += 1
         G = self.gun_now()
         spread = (0, 0, 0) if G.get("egg") else (-.17, 0, .17) if G["shots"] > 1 else (0,)
         for i, a in enumerate(spread):  # the Clucker's eggs fly one behind the other
@@ -718,7 +1092,7 @@ class Game:
                 self.stat("archers", 1)
             if b["kind"] == "armour":
                 self.stat("armours", 1)
-            if b["kind"] == "king":
+            if b["kind"] == "king" and not S.get("tut"):
                 self.stat("kings", 1)
                 S["msg"] = 3
                 S["first_king"] = self.save.stats.get("kings", 0) == 1
@@ -776,7 +1150,10 @@ class Game:
                     b["summon"] = 6 + random.random() * 3
                     for k in range(3):
                         y = max(TOP + 50, min(lane_y(4), b["y"] + (k - 1) * 95))
-                        spawn.append(self.make_blob("backup", b["x"] + 10 + random.random() * 30, y, S["wave"]))
+                        bk = self.make_blob("backup", b["x"] + 10 + random.random() * 30, y, S["wave"])
+                        if S.get("tut"):
+                            bk["hp"] = bk["max"] = 10
+                        spawn.append(bk)
                         self.puff(b["x"], y, 6, (20, 80), .4)
             if b["kind"] == "bow" and b["x"] < W - 20:
                 b["shot"] -= dt
@@ -802,6 +1179,14 @@ class Game:
                         self.hurt(b, d, G.get("kb", 6))
                     break
             b["block"] = max(0, b["block"] - dt)
+            if not b["dead"] and b["x"] - b["r"] <= CASTLE - 8 and S.get("tut"):
+                # tutorial: nothing gets hurt, the blob just goes back to try again
+                if b["kind"] == "backup":
+                    b["dead"] = True
+                else:
+                    b["x"] = W + 40
+                    S["tut"]["again"] = 2
+                continue
             if not b["dead"] and b["x"] - b["r"] <= CASTLE - 8:
                 if b["kind"] == "king":
                     S["castle"] = 0
@@ -824,6 +1209,10 @@ class Game:
 
         if S["banner"] <= 0:
             self.tnt_step(dt)
+        if S.get("tut"):
+            self.tut_step(dt, keys)
+            if S["mode"] != "play":
+                return
         S["fires"] = [f for f in S["fires"] if not f["hit"] and f["x"] < W + 30 and -30 < f["y"] < H + 30]
         for a in S["arrows"]:
             a["x"] -= 380 * dt
@@ -844,7 +1233,7 @@ class Game:
             c["life"] -= dt
         S["shells"] = [c for c in S.get("shells", []) if c["life"] > 0]
 
-        if not any(not b["dead"] for b in S["blobs"]):
+        if not any(not b["dead"] for b in S["blobs"]) and not S.get("tut"):
             # run info (Oli): remember how long each level took
             sp = S.setdefault("splits", [])
             if len(sp) < S["wave"]:
@@ -875,7 +1264,12 @@ class Game:
                     n["gone"] = True
                     self.boom(n["x"], n["y"])
                     break
-            if n["y"] < TOP - 50 or n["y"] > H + 50:
+            if n.get("bounce"):  # the tutorial's TNT blob runs up and down until you hit it
+                if n["y"] < TOP + 30:
+                    n["vy"] = abs(n["vy"])
+                if n["y"] > BOT - 30:
+                    n["vy"] = -abs(n["vy"])
+            elif n["y"] < TOP - 50 or n["y"] > H + 50:
                 n["gone"] = True
         S["tnts"] = [n for n in S["tnts"] if not n["gone"]]
         for k in S["booms"]:
@@ -919,7 +1313,7 @@ class Game:
 
     # ---- rooms inside the castle (Oli): weapons to the left, trophy shelf below, cushion fort above, notice board for the log ----
     ROOM_POS = {"hq": (0, 0), "weapons": (-W, 0), "badges": (0, H), "cats": (0, -H)}
-    ROOM_OF = {"gun": "weapons", "badges": "badges", "skin": "cats", "leader": "badges", "run": "badges"}
+    ROOM_OF = {"gun": "weapons", "badges": "badges", "skin": "cats", "leader": "badges", "run": "badges", "profile": "badges"}
 
     @staticmethod
     def cb_wall(p, a, b):
@@ -1237,6 +1631,15 @@ class Game:
         p.text("BLOBS INCOMING >", W - 130, 26, 15, CREAM, "right")
 
     def draw_cat(self, p, y, skin, gun, up=False, no_gun=False, dx=0):
+        if skin == "champion":
+            fav = self.save.data.get("favcat") or "ginger"
+            fav = fav if fav in SKINS and fav != "champion" else "ginger"
+            self.draw_cat(p, y, fav, gun, up, no_gun, dx)
+            p.save()
+            p.translate(CASTLE + 38 + dx, y)
+            self.draw_medal(p, self.save.stats.get("medal") or 3)
+            p.restore()
+            return
         K = SKINS.get(skin) or DUO_SKINS.get(skin) or SKINS["ginger"]
         t = self.t
         if K.get("duo"):  # second brother sits behind, the first holds the gun, both get a paw on it
@@ -1643,6 +2046,8 @@ class Game:
             if S["wave"] == 10 and not self.save.stats.get("kings"):
                 p.text("Defeat him to unlock a new cat: Grape!", W / 2, H / 2 + 84, 28, "#ffd23f", "center", True, INK, 3)
             p.alpha = 1
+        if S.get("tut") and self.screen == "play":
+            self.draw_tut()
         if S["toast"]:
             to = S["toast"]
             p.alpha = min(1, to["t"] * 2)
@@ -1695,12 +2100,13 @@ class Game:
         p.text("Blobs are marching across the desert toward your cardboard box castle.", W / 2, 150, 17, CREAM, "center")
         p.text("Survive all 10 levels!", W / 2, 174, 17, CREAM, "center")
         bx = W / 2 - 130
-        self.button("Play", bx, 196, 260, 48, self.start, True)
+        self.button("Play", bx, 196, 260, 48, lambda: self.go("playmenu"), True)
         self.button("Choose weapon", bx, 252, 260, 48, lambda: self.go("gun"))
         self.button("Choose cat", bx, 308, 260, 48, lambda: self.go("skin"))
         self.button("Badges", bx, 364, 260, 48, lambda: self.go("badges"))
         self.button("Leaderboard", bx, 420, 260, 48, lambda: self.go("leader"))
         self.button("Reset", W - 126, 12, 110, 40, lambda: self.go("reset"))
+        self.button("Account", W - 126, 60, 110, 40, lambda: self.go("account"))
         self.button("Update log", 16, 12, 150, 40, lambda: self.go("log"))
         self.button("Use code", 16, 60, 150, 40, lambda: self.go("code"))
         d = self.save.data
@@ -1720,8 +2126,6 @@ class Game:
         self.dim()
         p = self.p
         self.title("Update log", 60)
-        p.text("Big update = 500+ lines (3.0.0)  -  Update = 100-499 lines (2.9.0)  -  Small update = 1-99 lines (2.8.9)",
-               W / 2, 84, 12, CREAM, "center")
         top, bottom = 96, H - 62
         clip = self.field.get_clip()
         self.field.set_clip(pygame.Rect(0, top, W, bottom - top))
@@ -1759,6 +2163,8 @@ class Game:
         self.lb_pending = None  # leaving the win screen without saving skips the leaderboard
         if screen == "leader":
             self.lb_scroll = 0
+        if screen == "account":
+            self.ac_note = ""
         if screen == "leader" and (self.world is None or self.world_err):
             self.load_world()
         if screen == "log":
@@ -1928,9 +2334,13 @@ class Game:
         self.button("Back", W / 2 - 70, 84 + 3 * (ch + gap) + 6, 140, 44, lambda: self.go("pause" if self.screen == "pbadges" else "home"))
 
     def reset_progress(self):
+        old = self.save.data
         # back to only the 6 free cats, the 3 starter guns and no badges
         self.save.data = {"stats": {}, "mini": False, "gun": "blaster", "skin": "ginger",
                           "leaderboard": self.save.data.get("leaderboard", [])}  # Reset keeps the leaderboard
+        for k in ("account", "favcat", "myruns", "name"):  # ...and your account
+            if k in old:
+                self.save.data[k] = old[k]
         self.save.write()
         self.screen = "home"
 
@@ -2037,7 +2447,7 @@ class Game:
             for i, ln in enumerate(lines):
                 p.text(ln, W / 2, 250 + i * 24, 16, CREAM, "center")
             y = 250 + len(lines) * 24 + 14
-            p.text("What name or username do you want on the leaderboard?", W / 2, y, 18, ORANGE, "center")
+            p.text(f"Saving as {self.account()['name']} (signed in)" if self.account() else "What name or username do you want on the leaderboard?", W / 2, y, 18, ORANGE, "center")
             y += 14
         else:
             p.text(self.end_text, W / 2, 260, 18, CREAM, "center")
@@ -2048,13 +2458,16 @@ class Game:
             p.text((self.lb_name or "Name or username") + caret, W / 2 - 182, y + 30, 18, INK if self.lb_name else "#3a1d1077")
             self.button("Save my time", W / 2 + 30, y, 170, 46, self.save_time, True)
             y += 64
-        self.button("Play again", W / 2 - 170, y, 160, 52, self.start, not self.lb_pending)
+        def again():
+            self.tut_mode = False
+            self.start()
+        self.button("Play again", W / 2 - 170, y, 160, 52, again, not self.lb_pending)
         self.button("Home", W / 2 + 10, y, 160, 52, lambda: self.go("home"))
 
     def save_time(self):
         if not self.lb_pending:
             return
-        name = (self.lb_name.strip() or "Mystery cat")[:12]
+        name = self.account()["name"] if self.account() else (self.lb_name.strip() or "Mystery cat")[:16]
         lb_t, lb_gun, lb_skin, lb_sp = self.lb_pending["t"], self.lb_pending["gun"], self.lb_pending["skin"], self.lb_pending["sp"]
         self.save.data["name"] = name
         lb = self.save.data.setdefault("leaderboard", [])
@@ -2076,20 +2489,31 @@ class Game:
             self.world_err = True
 
     def sb(self, path, data=None):
-        headers = {"apikey": SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal"}
+        headers = {"apikey": SB_KEY, "Content-Type": "application/json", "Prefer": "return=representation"}
+        tok = self.token() if data else None
+        if tok:
+            headers["Authorization"] = "Bearer " + tok
         req = urllib.request.Request(SB_URL + "/rest/v1/" + path, data=data, headers=headers, method="POST" if data else "GET")
         with urllib.request.urlopen(req, timeout=8) as r:
             return r.read()
 
     def send_world(self, name, t, gun, skin, sp):
         row = {"name": name, "time": round(t, 1)}
+        if self.account():
+            row["user_id"] = self.account()["id"]
         # newer columns first; if the database doesn't have them yet, save with fewer details
         for r in (dict(row, gun=gun, skin=skin, splits=sp), dict(row, gun=gun), row):
             try:
-                self.sb("scores", json.dumps(r).encode())
+                d = json.loads(self.sb("scores?select=id", json.dumps(r).encode()) or b"[]")
+                if d and d[0].get("id") is not None:
+                    self.save.data.setdefault("myruns", []).append(d[0]["id"])
+                    self.save.write()
+                self.refresh_fav()
                 return
             except Exception:
                 pass
+        if not self.account():
+            self.world_note = "Saved on this computer, but that name belongs to an account. Sign in to use it!"
 
     def load_world_now(self):
         self.world_seq = getattr(self, "world_seq", 0) + 1
@@ -2097,7 +2521,8 @@ class Game:
         try:
             d = json.loads(self.sb("scores?select=*&order=time.asc&limit=100"))
             if seq == self.world_seq:
-                self.world, self.world_err = [dict(n=e["name"], t=e["time"], gun=e.get("gun"), skin=e.get("skin"), sp=e.get("splits"), d=(e.get("created_at") or "")[:10]) for e in d], False
+                self.world, self.world_err = [dict(n=e["name"], t=e["time"], gun=e.get("gun"), skin=e.get("skin"), sp=e.get("splits"), d=(e.get("created_at") or "")[:10], id=e.get("id"), uid=e.get("user_id")) for e in d], False
+                self.check_medal()
         except Exception:
             if seq == self.world_seq:
                 self.world_err = True
@@ -2117,7 +2542,7 @@ class Game:
         self.button("World", W / 2 - 150, 122, 140, 34, lambda: tab("world"), self.lb_tab == "world")
         self.button("This computer", W / 2 + 10, 122, 140, 34, lambda: tab("mine"), self.lb_tab == "mine")
         if self.lb_tab == "world":
-            p.text("Top 100 fastest times in the whole world (scroll for more)", W / 2, 174, 14, CREAM, "center")
+            p.text(getattr(self, "world_note", "") or "Top 100 fastest times in the whole world (scroll for more)", W / 2, 174, 14, CREAM, "center")
             lb = self.world or []
             empty = ("Can't reach the world leaderboard right now. Check your internet!" if self.world_err
                      else "Loading..." if self.world is None else "No times yet. Be the first in the world!")
@@ -2191,14 +2616,20 @@ class Game:
 
         def back():
             self.screen = "leader"  # keeps your place in the list
-        self.button("Back to leaderboard", W / 2 - 120, 440, 240, 44, back)
+        if e.get("uid"):
+            self.button("User Profile", W / 2 - 250, 440, 200, 44, lambda: self.open_profile(e["uid"], e["n"], "run"), True)
+            self.button("Back to leaderboard", W / 2 - 30, 440, 240, 44, back)
+        else:
+            self.button("Back to leaderboard", W / 2 - 120, 440, 240, 44, back)
 
     def draw_hud(self):
         self.win.fill(parse(INK)[:3])
         hp = Pen(self.win)
         hp.text("Cat Defence", 16, 38, 30, ORANGE, big=True)
         S = self.S
-        if S and self.screen in ("play", "end"):
+        if S and S.get("tut") and self.screen in ("play", "pause", "tutend"):
+            hp.text(f"Tutorial  -  Step {min(S['tut']['i'] + 1, len(TUT_STEPS))} of {len(TUT_STEPS)}", W - 16, 32, 16, CREAM, "right")
+        elif S and self.screen in ("play", "end"):
             left = sum(1 for b in S["blobs"] if not b["dead"])
             info = f"Time {fmt_time(S.get('time', 0))}  -  Level {S['wave']} of {WAVES}  -  Blobs left: {left}" + ("  -  Minigun!" if S["up"] else "") + \
                    f"  -  Castle {round(S['castle'] / CASTLE_HP * 100)}%"
@@ -2220,6 +2651,23 @@ class Game:
             for e in events:
                 if e.type == pygame.QUIT:
                     running = False
+                elif e.type == pygame.KEYDOWN and self.screen == "acform":
+                    if e.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                        self.ac_submit()
+                    elif e.key in (pygame.K_TAB, pygame.K_DOWN, pygame.K_UP):
+                        self.ac_field = 1 - self.ac_field
+                    elif e.key == pygame.K_BACKSPACE:
+                        if self.ac_field:
+                            self.ac_pin = self.ac_pin[:-1]
+                        else:
+                            self.ac_name = self.ac_name[:-1]
+                    elif e.key == pygame.K_ESCAPE:
+                        self.go("account")
+                    elif e.unicode and e.unicode.isprintable():
+                        if self.ac_field and e.unicode.isdigit() and len(self.ac_pin) < 4:
+                            self.ac_pin += e.unicode
+                        elif not self.ac_field and len(self.ac_name) < 16:
+                            self.ac_name += e.unicode
                 elif e.type == pygame.KEYDOWN and self.screen == "code":
                     # typing a code into the safe (Use code, Oli)
                     if e.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
@@ -2238,7 +2686,7 @@ class Game:
                         self.lb_name = self.lb_name[:-1]
                     elif e.key == pygame.K_ESCAPE:
                         self.go("home")
-                    elif e.unicode and e.unicode.isprintable() and len(self.lb_name) < 12:
+                    elif e.unicode and e.unicode.isprintable() and len(self.lb_name) < 16 and not self.account():
                         self.lb_name += e.unicode
                 elif e.type == pygame.KEYDOWN:
                     if e.key in (pygame.K_p, pygame.K_ESCAPE) and self.screen in ("play", "pause"):
@@ -2292,7 +2740,7 @@ class Game:
                 pen.m, pen.alpha = m, a
                 pen.text(*args)
             Pen.square = True
-            if self.screen in ("home", "gun", "skin", "badges", "log", "reset", "leader", "code", "run") and not self.cam_ready():
+            if self.screen in ("home", "gun", "skin", "badges", "log", "reset", "leader", "code", "run", "playmenu", "account", "acform", "profile") and not self.cam_ready():
                 pass  # menus appear once the camera reaches their room
             elif self.screen == "home":
                 self.draw_home()
@@ -2318,6 +2766,16 @@ class Game:
                 self.draw_code()
             elif self.screen == "run":
                 self.draw_run()
+            elif self.screen == "playmenu":
+                self.draw_playmenu()
+            elif self.screen == "account":
+                self.draw_account()
+            elif self.screen == "acform":
+                self.draw_acform()
+            elif self.screen == "profile":
+                self.draw_profile()
+            elif self.screen == "tutend":
+                self.draw_tutend()
             self.draw_hud()
             self.win.blit(self.field, (0, HUD_H))
             pygame.display.flip()

@@ -49,12 +49,23 @@ canvas{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 10px
 #pRun{gap:8px}#pRun h2{margin:0}#pRun h3{margin:4px 0 0;color:#fff4e0;font-size:18px}
 #runInfo{display:flex;flex-direction:column;align-items:center;gap:6px;width:min(720px,94%)}
 .runTop{display:flex;gap:18px;align-items:center;background:#f2c77a;color:#3a1d10;padding:8px 18px;box-shadow:inset -3px -3px 0 #0002,inset 3px 3px 0 #fff4}
-#runCv{width:170px;height:120px;box-shadow:none;background:transparent}
+#runCv,#profCv{width:170px;height:120px;box-shadow:none;background:transparent}
+#pProfile .runFacts{min-width:300px}
 .runFacts{text-align:left}.runFacts p{margin:2px 0;font-size:16px}.runFacts .runPlace{font-size:19px}.runFacts .runPlace b{color:#b8430a}
 .splits{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%}
 .splits div{background:#f2c77a;color:#3a1d10;padding:4px 6px;box-shadow:inset -3px -3px 0 #0002,inset 3px 3px 0 #fff4}
 .splits small{display:block;font-size:12px;opacity:.75}.splits b{font-size:18px}.splits .best{background:#ffd23f;outline:3px solid #fff4e0}
 .lb.click{cursor:pointer}.lb.click:hover{filter:brightness(1.08)}
+#mAccount{position:absolute;top:64px;right:28px;font-size:15px;min-height:44px;padding:0 18px}
+#pAcForm .acf{display:flex;flex-direction:column;gap:10px;align-items:center}
+#pAcForm input{font:400 22px "Jersey 10",sans-serif;padding:6px 12px;width:260px;text-align:center;background:#fff4e0;color:#3a1d10;border:4px solid #3a1d10}
+#acPin{letter-spacing:.5em}#acMsg,#acNote{min-height:20px;margin:0;color:#ffd23f}
+.hexes{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}.hexWrap{display:flex;flex-direction:column;align-items:center;gap:2px}.hexWrap small{color:#fff4e0;font-size:13px}
+.hex{width:96px;height:84px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);display:grid;place-items:center}
+.hex canvas{width:80px;height:54px;box-shadow:none;background:transparent}
+.hex.m1{background:linear-gradient(#ffe680,#d4a017)}.hex.m2{background:linear-gradient(#f4f6f9,#9aa4b0)}.hex.m3{background:linear-gradient(#f0b27a,#a0522d)}
+#pProfile{gap:8px}#pProfile h2{margin:0}#pProfile h3{margin:4px 0 0;color:#fff4e0;font-size:18px}#profInfo{display:flex;flex-direction:column;align-items:center;gap:8px}
+#runProf[hidden]{display:none}
 #mCode{position:absolute;top:64px;left:28px;font-size:15px;min-height:44px;padding:0 18px}
 /* Use code (Oli): a safe drops into the middle of the castle; type a code on its screen to open it */
 .safe{position:relative;width:400px;height:280px;background:#2a2f36;border:6px solid #1b1f24;box-shadow:0 10px 0 #0006;perspective:900px;animation:safeDrop .6s cubic-bezier(.3,1.5,.6,1) both}
@@ -160,6 +171,7 @@ h1,h2,.sect h3{text-shadow:3px 3px 0 #3a1d10;letter-spacing:.04em}
       <button id="mReset" class="ghost">Reset</button>
       <button id="mLog" class="ghost">Update log</button>
       <button id="mCode" class="ghost">Use code</button>
+      <button id="mAccount" class="ghost">Account</button>
     </div>
     <div class="panel" id="pReset" hidden>
       <h2>Are You Sure?</h2>
@@ -191,11 +203,31 @@ h1,h2,.sect h3{text-shadow:3px 3px 0 #3a1d10;letter-spacing:.04em}
     <div class="panel" id="pRun" hidden>
       <h2 id="runTitle">Run</h2>
       <div id="runInfo"></div>
-      <button id="runBack" class="ghost">Back to leaderboard</button>
+      <div class="row"><button id="runProf">User Profile</button><button id="runBack" class="ghost">Back to leaderboard</button></div>
+    </div>
+    <div class="panel" id="pAccount" hidden>
+      <h2>Account</h2>
+      <p id="acWho"></p>
+      <div class="menu" id="acOut"><button id="acSignIn">Sign In</button><button id="acCreate" class="ghost">Create an Account</button></div>
+      <div class="menu" id="acIn" hidden><button id="acProfile">My profile</button><button id="acSignOut" class="ghost">Sign out</button></div>
+      <p id="acNote"></p>
+      <button class="back ghost">Back</button>
+    </div>
+    <div class="panel" id="pAcForm" hidden>
+      <h2 id="acTitle">Sign In</h2>
+      <p id="acHint" class="logKey"></p>
+      <div class="acf"><input id="acName" maxlength="16" placeholder="Username" autocomplete="off" spellcheck="false">
+        <input id="acPin" maxlength="4" inputmode="numeric" type="password" placeholder="PIN" autocomplete="off"></div>
+      <p id="acMsg"></p>
+      <div class="row"><button id="acGo">Sign in</button><button id="acBack" class="ghost">Back</button></div>
+    </div>
+    <div class="panel" id="pProfile" hidden>
+      <h2 id="profTitle">Profile</h2>
+      <div id="profInfo"></div>
+      <button id="profBack" class="ghost">Back</button>
     </div>
     <div class="panel" id="pLog" hidden>
       <h2>Update log</h2>
-      <p class="logKey">Big update = 500+ lines changed (3.0.0) · Update = 100 to 499 lines (2.9.0) · Small update = 1 to 99 lines (2.8.9)</p>
       <div id="logList"></div>
       <button class="back ghost">Back</button>
     </div>
@@ -208,11 +240,22 @@ h1,h2,.sect h3{text-shadow:3px 3px 0 #3a1d10;letter-spacing:.04em}
       <h2>Paused</h2>
       <div class="row"><button id="pResume">Resume defending</button><button id="pBadgesBtn" class="ghost">Badges</button><button id="pQuit" class="ghost">Retreat to castle</button></div>
     </div>
+    <div class="panel" id="pPlay" hidden>
+      <h2>Play</h2>
+      <div class="menu"><button id="mLevels">Levels</button><button id="mTut" class="ghost">Tutorial</button></div>
+      <p class="logKey">New to Cat Defence? Try the tutorial first!</p>
+      <button class="back ghost">Back</button>
+    </div>
+    <div class="panel" id="pTut" hidden>
+      <h2>Tutorial complete!</h2>
+      <p>Amazing! You beat every kind of blob, even the King. You're ready to defend the cardboard castle for real.</p>
+      <div class="row"><button id="tutPlay">Play level 1</button><button id="tutHome" class="ghost">Retreat to castle</button></div>
+    </div>
     <div class="panel" id="pEnd" hidden>
       <h2 id="ot">Game over</h2>
       <p id="om"></p>
       <p id="lbAsk" hidden><b>What name or username do you want on the leaderboard?</b></p>
-      <div id="lbForm" hidden><input id="lbName" maxlength="12" placeholder="Name or username" autocomplete="off"><button id="lbSave">Save my time</button></div>
+      <div id="lbForm" hidden><input id="lbName" maxlength="16" placeholder="Name or username" autocomplete="off"><button id="lbSave">Save my time</button></div>
       <div class="row"><button id="go">Play again</button><button id="mHome" class="ghost">Home</button></div>
     </div>
     <div class="panel" id="pLeader" hidden>
@@ -274,6 +317,8 @@ const SKINS={
   // Vesper & Saffy: two grey sisters with big ears and collars who share one gun (Vesper sits behind on the left)
   vespersaffy:{name:'Vesper & Saffy',duo:['saffy','vesper']},
   // Nugget: a chicken who thinks it's a cat (special)
+  // Champion (Oli): secret cat for a top 3 world run: your most used cat wearing a gold, silver or bronze medal
+  champion:{name:'Champion',body:'#e8893a',tail:'#d0702a',belly:'#fff1dc',stripe:'#c4621f',eye:'#2f9e44',whisk:'#fff',medal:1,locked:()=>!STATS.medal,lockMsg:'Secret!'},
   chicken:{name:'Nugget',body:'#fbf8f1',tail:'#e6dfd0',belly:'#ffffff',stripe:'#fbf8f1',eye:'#111',whisk:'#0000',chicken:1,locked:()=>!STATS.chicken,lockMsg:'Secret! Type the code on the home screen'},
   oreo:{name:'Oreo',body:'#f7f5f0',tail:'#2a2522',belly:'#ffffff',stripe:'#4a3e35',eye:'#8f9a3c',whisk:'#9a8f80',oreo:1},
   // gold badge rewards
@@ -349,6 +394,7 @@ const BADGES=[
 const TIERS=[['#7a6a5a33','—','Not yet'],['#cd7f32','B','Bronze'],['#c9d1db','S','Silver'],['#ffd23f','G','Gold']];
 const tierOf=(b,v)=>b.goals.filter(g=>v>=g).length;
 function stat(id,v,max){
+  if(S&&S.tut)return; // the tutorial doesn't count toward badges
   const b=BADGES.find(x=>x.id===id),old=STATS[id]||0;
   STATS[id]=max?Math.max(old,v):old+v;
   store.set('catdef-stats',JSON.stringify(STATS));
@@ -359,11 +405,11 @@ function renderBadges(){
   document.getElementById('badgeList').innerHTML=BADGES.map(b=>{const v=STATS[b.id]||0,n=tierOf(b,v),next=b.goals[n];
     return '<div class="badge"><div class="medal" style="background:'+TIERS[n][0]+'">'+TIERS[n][1]+'</div><div><b>'+b.name+' · '+TIERS[n][2]+'</b><small>'+b.what+': '+v+(next?' · '+TIERS[n+1][2]+' at '+next:' · Gold earned!')+'</small><small>Gold reward: '+(b.reward?(n===3?b.reward+' (unlocked!)':b.reward):'secret')+'</small><div class="pips">'+b.goals.map((g,i)=>'<i style="background:'+(i<n?TIERS[i+1][0]:'')+'" title="'+TIERS[i+1][2]+': '+g+'"></i>').join('')+'</div></div></div>'}).join('');
 }
-const panels=['home','pGun','pSkin','pBadges','pReset','pEnd','pPause','pReveal','pLog','pLeader','pCode','pRun'].map(i=>document.getElementById(i));
+const panels=['home','pGun','pSkin','pBadges','pReset','pEnd','pPause','pReveal','pLog','pLeader','pCode','pRun','pPlay','pTut','pAccount','pAcForm','pProfile'].map(i=>document.getElementById(i));
 function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
   const paused=S&&S.mode==='pause'&&(id==='pPause'||id==='pBadges');
   // going back into the castle (e.g. Retreat to castle) throws the run away, so the leaderboard timer starts again from 0
-  if(id!=='pEnd'&&!paused){VIEW='inside';PAN=-1;S=null;hud.textContent=''}
+  if(id!=='pEnd'&&id!=='pTut'&&!paused){VIEW='inside';PAN=-1;S=null;hud.textContent=''}
   if(VIEW==='inside'&&id!=='pReveal'){const r=ROOM_OF[id]||'hq',el=document.getElementById(id);
     // the menu appears once the camera reaches its room (or the notice board lands)
     if(r!==ROOM||id==='pLog'){el.classList.remove('arrive','late');void el.offsetWidth;el.classList.add('arrive');if(id==='pLog')el.classList.add('late')}
@@ -382,7 +428,7 @@ function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
 // weapon rarities (Oli): the card background shows the rarity colour
 const RARITY={common:['Common','#c9ccd1'],rare:['Rare','#8ec5ff'],epic:['Epic','#c9a2f2'],legendary:['Legendary','#f5c84a'],special:['Special','#8fdc8a'],secret:['Secret','#ff6b6b']};
 const GUN_RARITY={blaster:'common',scatter:'common',cannon:'common',awpaw:'rare',spear:'epic',minigun:'rare',dynamite:'epic',wildfire:'legendary',clucker:'secret'};
-const SKIN_RARITY={ginger:'common',black:'common',calico:'common',white:'common',grape:'rare',ninja:'rare',sandy:'rare',kingcat:'epic',cardboard:'epic',goldie:'legendary',oreo:'special',tabby:'special',moshimaali:'special',vespersaffy:'special',chicken:'secret'};
+const SKIN_RARITY={ginger:'common',black:'common',calico:'common',white:'common',grape:'rare',ninja:'rare',sandy:'rare',kingcat:'epic',cardboard:'epic',goldie:'legendary',oreo:'special',tabby:'special',moshimaali:'special',vespersaffy:'special',chicken:'secret',champion:'secret'};
 // weapon stats for the picker: damage per bullet and bullets per second, plus each weapon's special ability
 const ABILITY={blaster:'Original, Simple, Effective.',scatter:'Fires 3 bullets in a spread',cannon:'Big bullets with big knockback',minigun:'Sprays bullets, tiny knockback',dynamite:'Explodes like a TNT blob, hurting every blob nearby',awpaw:'Tiny bullet, so aim carefully',spear:'Does 35 damage to armour blobs and bypasses shield blob shields',wildfire:'3 flaming arrows in a spread that bypass shield blob shields',clucker:'Lays 3 eggs in a row'};
 const MAX_DMG=40,MAX_BPS=20;
@@ -479,7 +525,8 @@ const UPDATES=[
   ["p","Wildfire Bow arrows now bypass shield blob shields."],
   ["p","The secret weapon now fires 8 bullets per second."],
   ["m","New Use code button: a safe drops into the castle, type a secret code to open it! Leaderboards now show the top 100 times. Scroll down to see them all."],
-  ["m","Click any run on the leaderboard to see its info page: weapon, cat, time on each level, and its place with that weapon."]];
+  ["m","Click any run on the leaderboard to see its info page: weapon, cat, time on each level, and its place with that weapon."],
+  ["M","Big update! Play now lets you choose Levels or a new Tutorial. Accounts are here: Sign In or Create an Account with a 4 digit PIN, and click a run to see the player's profile with weapon medals. A secret cat has appeared... The update size key was removed from the Update log."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -547,7 +594,34 @@ function preview(c,skin,gun){
 let VIEW='inside',PAN=-1;const PAN_TIME=1.8,WALL=70,DOFF=W+WALL;
 function start(){
   if(VIEW==='inside'){if(PAN<0){PAN=0;over.hidden=true;cv.focus?.()}return}
+  if(TUT){S=freshTut();over.hidden=true;cv.focus?.();return}
   S=fresh();over.hidden=true;stat('games',1);stat('best',1,1);cv.focus?.()}
+// tutorial (Oli): learn to move and shoot, then 1v1 battles against every kind of blob, ending with a 100 health King
+let TUT=false;
+const TUT_STEPS=[
+  {k:'move',title:'Moving',tip:'Press ↑ and ↓ (or the Up and Down buttons) to move'},
+  {k:'shoot',title:'Shooting',tip:'Press Space (or Fire) to shoot. Hold it to keep firing!'},
+  {k:'axe',title:'Battle 1: Axe blob',tip:'Shoot it before it reaches your castle!'},
+  {k:'sword',title:'Battle 2: Sword blob',tip:'Sword blobs are tougher: 60 health'},
+  {k:'bow',title:'Battle 3: Archer blob',tip:'Its arrows stun you for 1 second. Dodge them!'},
+  {k:'shield',title:'Battle 4: Shield blob',tip:'Its shield blocks some of your shots. Keep firing!'},
+  {k:'armour',title:'Battle 5: Armour blob',tip:'Armour blobs have 100 health!'},
+  {k:'tnt',title:'Battle 6: TNT blob',tip:'It runs up and down. Hit it to blow it up!'},
+  {k:'king',title:'Final battle: King blob',tip:"100 health, and he summons backup! Don't let him reach the castle"}];
+function freshTut(){const s=fresh();Object.assign(s,{blobs:[],banner:0,tntT:1e9,tut:{i:0,t:0,up:0,down:0,shots:0,started:0,done:0,again:0}});tutBegin(s);return s}
+function tutBegin(s){const T=s.tut,st=TUT_STEPS[T.i];T.t=0;T.started=0;T.done=0;T.ban=st.k==='move'||st.k==='shoot'?0:2}
+function tutStep(dt){
+  const T=S.tut,st=TUT_STEPS[T.i];T.t+=dt;T.ban=Math.max(0,T.ban-dt);T.again=Math.max(0,T.again-dt);
+  if(T.done){T.done-=dt;if(T.done<=0){T.done=0;if(++T.i>=TUT_STEPS.length){S.mode='tutdone';show('pTut')}else tutBegin(S)}return}
+  if(st.k==='move'){if(keys.ArrowUp)T.up+=dt;if(keys.ArrowDown)T.down+=dt;if(T.up>.35&&T.down>.35)T.done=1.2;return}
+  if(st.k==='shoot'){if(T.shots>=5)T.done=1.2;return}
+  if(T.ban>0)return;
+  if(!T.started){T.started=1;
+    if(st.k==='tnt')S.tnts.push({x:620,y:TOP+40,vy:170,ph:0,bounce:1});
+    else{const b=makeBlob(st.k,W+40,LANEY(2),3);if(st.k==='king'){b.hp=b.max=100;b.summon=3}S.blobs.push(b)}
+    return}
+  if(st.k==='tnt'?!S.tnts.length:S.blobs.every(b=>b.dead))T.done=1.4;
+}
 function end(win){
   hud.textContent='Level '+S.wave+' of '+WAVES+' · Castle '+Math.round((S.castle??CASTLE_HP)/CASTLE_HP*100)+'%';
   S.mode=win?'win':'lose';
@@ -555,14 +629,14 @@ function end(win){
   om.textContent=win?"You beat all 10 levels and defeated the mighty King blob! The blobs have fled the desert and your cardboard castle is safe. You're a true cat hero!":(S.why==='king'?'King blob smashed straight into your cardboard castle':'Your cardboard castle fell apart')+' on level '+S.wave+' of '+WAVES+'. Try again!';
   // leaderboard (Oli): a win records how long the whole run took, paused time not counted
   const lf=document.getElementById('lbForm');lf.hidden=!win;document.getElementById('lbAsk').hidden=!win;
-  if(win){om.textContent+=' Your time: '+fmtTime(S.time||0)+'.';LB_PENDING={t:S.time||0,gun:S.gun,skin:SEL.skin,sp:S.splits||[]};document.getElementById('lbName').value=store.get('catdef-name','')}
+  if(win){om.textContent+=' Your time: '+fmtTime(S.time||0)+'.';LB_PENDING={t:S.time||0,gun:S.gun,skin:SEL.skin,sp:S.splits||[]};const ln=document.getElementById('lbName');ln.value=ACCOUNT?ACCOUNT.name:store.get('catdef-name','');ln.disabled=!!ACCOUNT;document.getElementById('lbAsk').firstChild.textContent=ACCOUNT?'Saving as '+ACCOUNT.name+' (signed in)':'What name or username do you want on the leaderboard?'}
   show('pEnd');
   if(win)document.getElementById('lbName').focus();
 }
 const fmtTime=s=>Math.floor(s/60)+':'+(s%60).toFixed(1).padStart(4,'0');
 let LB=[],LB_PENDING=null;try{LB=JSON.parse(store.get('catdef-leaderboard','[]'))}catch(e){}
 function saveTime(){
-  if(!LB_PENDING)return;const n=(document.getElementById('lbName').value.trim()||'Mystery cat').slice(0,12);
+  if(!LB_PENDING)return;const n=ACCOUNT?ACCOUNT.name:(document.getElementById('lbName').value.trim()||'Mystery cat').slice(0,16);
   store.set('catdef-name',n);LB.push({n,...LB_PENDING,d:new Date().toISOString().slice(0,10)});const t=LB_PENDING.t,gun=LB_PENDING.gun,skin=LB_PENDING.skin,sp=LB_PENDING.sp;LB_PENDING=null;
   LB.sort((a,b)=>a.t-b.t);LB=LB.slice(0,100);store.set('catdef-leaderboard',JSON.stringify(LB));
   LB_TAB='world';WORLD=[];WORLD_ERR=false;show('pLeader');WORLD=null;renderLeader();sendWorld(n,t,gun,skin,sp).then(loadWorld);
@@ -570,24 +644,120 @@ function saveTime(){
 // global leaderboard (Oli): times are shared online through Supabase; the device board still works offline
 const SB_URL='https://wmiwgrwdjooqwupdcyck.supabase.co',SB_KEY='sb_publishable_72h2AHZnF1XiPqljm-0SJg_pzIhScRA';
 let LB_TAB='world',WORLD=null,WORLD_ERR=false,WORLD_SEQ=0;
-function sendWorld(n,t,gun,skin,sp){
-  if(!SB_URL.startsWith('http'))return Promise.resolve();
-  const post=row=>fetch(SB_URL+'/rest/v1/scores',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row)});
-  const row={name:n,time:Math.round(t*10)/10};
-  // the weapon goes in the "gun" column; if the database doesn't have it yet, save the time without it
-  return post({...row,gun,skin,splits:sp}).then(r=>r.ok?r:post({...row,gun})).then(r=>r.ok?r:post(row)).catch(()=>{});
+async function sendWorld(n,t,gun,skin,sp){
+  if(!SB_URL.startsWith('http'))return;
+  const h={...await sbAuthHeaders(),'Content-Type':'application/json',Prefer:'return=representation'};
+  const post=row=>fetch(SB_URL+'/rest/v1/scores?select=id',{method:'POST',headers:h,body:JSON.stringify(row)});
+  const row={name:n,time:Math.round(t*10)/10};if(ACCOUNT)row.user_id=ACCOUNT.id;
+  // newest columns first; if the database doesn't have them yet, save with fewer details
+  try{let r=await post({...row,gun,skin,splits:sp});if(!r.ok)r=await post({...row,gun});if(!r.ok)r=await post(row);
+    if(r.ok){const d=await r.json().catch(()=>[]);const mine=JSON.parse(store.get('catdef-myruns','[]'));if(d[0]?.id!=null){mine.push(d[0].id);store.set('catdef-myruns',JSON.stringify(mine))}}
+    else WORLD_NOTE=ACCOUNT?'':'Your time was saved on this device, but that name belongs to an account. Sign in to put it on the world board!';
+    if(ACCOUNT)refreshFav()}catch(e){}
 }
+let WORLD_NOTE='';
 function loadWorld(){
   if(!SB_URL.startsWith('http')){WORLD_ERR=true;renderLeader();return}
   const seq=++WORLD_SEQ; // only the newest request may fill the board
   fetch(SB_URL+'/rest/v1/scores?select=*&order=time.asc&limit=100',{headers:{apikey:SB_KEY}})
-    .then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(seq===WORLD_SEQ){WORLD=d.map(e=>({n:e.name,t:e.time,gun:e.gun,skin:e.skin,sp:e.splits,d:(e.created_at||'').slice(0,10)}));WORLD_ERR=false}})
+    .then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(seq===WORLD_SEQ){WORLD=d.map(e=>({n:e.name,t:e.time,gun:e.gun,skin:e.skin,sp:e.splits,d:(e.created_at||'').slice(0,10),id:e.id,uid:e.user_id}));checkMedal();WORLD_ERR=false}})
     .catch(()=>{if(seq===WORLD_SEQ)WORLD_ERR=true}).finally(()=>{if(!document.getElementById('pLeader').hidden)renderLeader()});
+}
+
+// ---------- accounts (Oli): a 1-16 character username and a 4 digit PIN ----------
+// Supabase sign-in needs an email and a 6+ character password, so both are made from the username and PIN
+const ACCT_NAME_OK=/^[A-Za-z0-9 _.\-]{1,16}$/;
+const acctEmail=n=>'u'+[...new TextEncoder().encode(n.trim().toLowerCase())].map(b=>b.toString(16).padStart(2,'0')).join('')+'@catdefence.app';
+const acctPass=pin=>'catdef-'+pin+'-meow';
+let ACCOUNT=null;try{ACCOUNT=JSON.parse(store.get('catdef-account','null'))}catch(e){}
+function saveAccount(d){ACCOUNT=d?{id:d.user.id,name:d.user.user_metadata?.username||ACCOUNT?.name,at:d.access_token,rt:d.refresh_token,exp:Date.now()/1000+(d.expires_in||3600)}:null;
+  store.set('catdef-account',JSON.stringify(ACCOUNT))}
+async function authPost(path,body){
+  const r=await fetch(SB_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw d;return d}
+async function token(){
+  if(!ACCOUNT)return null;
+  if(ACCOUNT.exp-60<Date.now()/1000){try{saveAccount(await authPost('token?grant_type=refresh_token',{refresh_token:ACCOUNT.rt}))}catch(e){return null}}
+  return ACCOUNT.at}
+async function sbAuthHeaders(){const t=await token();return t?{apikey:SB_KEY,Authorization:'Bearer '+t}:{apikey:SB_KEY}}
+// every run saved under your name before you made the account becomes yours
+async function claimRuns(){try{const r=await fetch(SB_URL+'/rest/v1/rpc/claim_runs',{method:'POST',headers:{...await sbAuthHeaders(),'Content-Type':'application/json'},body:'{}'});return r.ok?await r.json():0}catch(e){return 0}}
+let ACCT_MODE='in';
+function accountForm(mode){ACCT_MODE=mode;
+  document.getElementById('acTitle').textContent=mode==='new'?'Create an Account':'Sign In';
+  document.getElementById('acGo').textContent=mode==='new'?'Create account':'Sign in';
+  document.getElementById('acHint').textContent=mode==='new'?'Pick a username (1 to 16 letters or numbers) and a 4 digit PIN. Don\'t use a real password!':'Type your username and 4 digit PIN';
+  document.getElementById('acName').value='';document.getElementById('acPin').value='';document.getElementById('acMsg').textContent='';
+  show('pAcForm');setTimeout(()=>document.getElementById('acName').focus(),500)}
+let AC_BUSY=false;
+async function accountSubmit(){
+  if(AC_BUSY)return;const n=document.getElementById('acName').value.trim(),pin=document.getElementById('acPin').value,m=document.getElementById('acMsg');
+  if(!ACCT_NAME_OK.test(n)){m.textContent='Usernames are 1 to 16 letters, numbers, spaces, _ - or .';return}
+  if(!/^\d{4}$/.test(pin)){m.textContent='Your PIN must be exactly 4 digits';return}
+  AC_BUSY=true;m.textContent=ACCT_MODE==='new'?'Creating your account...':'Signing in...';
+  try{
+    let d;
+    if(ACCT_MODE==='new'){d=await authPost('signup',{email:acctEmail(n),password:acctPass(pin),data:{username:n}});
+      if(!d.access_token)throw {msg:'Accounts need "Confirm email" turned off in Supabase'}}
+    else d=await authPost('token?grant_type=password',{email:acctEmail(n),password:acctPass(pin)});
+    saveAccount(d);store.set('catdef-name',ACCOUNT.name);
+    const got=await claimRuns();WORLD=null;await refreshFav();
+    m.textContent='';showAccount('Welcome, '+ACCOUNT.name+'!'+(got>0?' '+got+' old run'+(got>1?'s are':' is')+' now yours.':''));
+  }catch(e){const t=JSON.stringify(e);
+    m.textContent=e.msg||(/already|registered|exists/i.test(t)?'That username is taken. Try another!':/invalid/i.test(t)?'Wrong username or PIN':/rate|seconds/i.test(t)?'Too many tries. Wait a minute and try again':'Couldn\'t reach the server. Check your internet!')}
+  AC_BUSY=false}
+function showAccount(msg){
+  document.getElementById('acIn').hidden=!ACCOUNT;document.getElementById('acOut').hidden=!!ACCOUNT;
+  document.getElementById('acWho').textContent=ACCOUNT?'Signed in as '+ACCOUNT.name:'Sign in to keep your name on the world leaderboard';
+  document.getElementById('acNote').textContent=msg||'';show('pAccount')}
+function signOut(){saveAccount(null);store.set('catdef-favcat','');showAccount('Signed out')}
+// your most used cat (from your runs on the world board) wears the medal on the secret cat
+async function refreshFav(){
+  if(!ACCOUNT)return;
+  try{const r=await fetch(SB_URL+'/rest/v1/scores?select=skin&user_id=eq.'+ACCOUNT.id,{headers:{apikey:SB_KEY}});const d=await r.json();
+    const f=mostUsed(d.map(x=>x.skin));if(f&&f!=='champion')store.set('catdef-favcat',f)}catch(e){}}
+function mostUsed(list){const c={};for(const x of list)if(x)c[x]=(c[x]||0)+1;return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||null}
+// secret cat (Oli): anyone with a top 3 world run gets their most used cat wearing a medal (gold 1st, silver 2nd, bronze 3rd)
+function checkMedal(){
+  if(!WORLD)return;const mine=JSON.parse(store.get('catdef-myruns','[]'));
+  for(let i=0;i<Math.min(3,WORLD.length);i++){const e=WORLD[i];
+    if((ACCOUNT&&e.uid===ACCOUNT.id)||(e.id!=null&&mine.includes(e.id))){
+      if(!STATS.medal||i+1<STATS.medal){STATS.medal=i+1;store.set('catdef-stats',JSON.stringify(STATS))}break}}}
+const MEDAL_COL={1:['#ffd23f','#b8860b'],2:['#e3e8ee','#8b95a3'],3:['#e09a5a','#8a4a1a']};
+function drawMedal(place){
+  const [c,d]=MEDAL_COL[place]||MEDAL_COL[3];
+  g.fillStyle='#d62828';g.beginPath();g.moveTo(-14,2);g.lineTo(-8,2);g.lineTo(-3,20);g.lineTo(-9,20);g.fill();
+  g.fillStyle='#2a6fd6';g.beginPath();g.moveTo(4,2);g.lineTo(10,2);g.lineTo(-1,20);g.lineTo(-7,20);g.fill();
+  g.fillStyle=d;g.beginPath();g.arc(-5,26,9,0,6.28);g.fill();g.fillStyle=c;g.beginPath();g.arc(-5,26,7,0,6.28);g.fill();
+  g.fillStyle=d;g.font='400 10px "Jersey 10",sans-serif';g.textAlign='center';g.fillText(place,-5,30);g.textAlign='left'}
+// ---------- user profile (Oli) ----------
+async function countFaster(q){const r=await fetch(SB_URL+'/rest/v1/scores?select=id&'+q,{headers:{apikey:SB_KEY,Prefer:'count=exact',Range:'0-0'}});
+  const m=/\/(\d+)/.exec(r.headers.get('content-range')||'');return m?+m[1]:0}
+async function showProfile(uid,name){
+  const el=document.getElementById('profInfo'),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  document.getElementById('profTitle').textContent=name+"'s profile";el.innerHTML='<p>Loading...</p>';show('pProfile');
+  try{
+    const runs=await (await fetch(SB_URL+'/rest/v1/scores?select=*&order=time.asc&user_id=eq.'+uid,{headers:{apikey:SB_KEY}})).json();
+    if(!runs.length){el.innerHTML='<p>No runs yet.</p>';return}
+    const best=runs[0],place=await countFaster('time=lt.'+best.time)+1;
+    const guns=[...new Set(runs.map(r=>r.gun).filter(g=>GUNS[g]))],medals=[];
+    for(const gn of guns){const b=runs.find(r=>r.gun===gn),pl=await countFaster('gun=eq.'+gn+'&time=lt.'+b.time)+1;if(pl<=3)medals.push([gn,pl])}
+    medals.sort((a,b)=>a[1]-b[1]);
+    const fg=mostUsed(runs.map(r=>r.gun)),fc=mostUsed(runs.map(r=>r.skin));
+    el.innerHTML='<div class="runTop"><canvas id="profCv" width="170" height="120"></canvas><div class="runFacts">'+
+      '<p class="runPlace">Best run: <b>'+fmtTime(best.time)+'</b> ('+ord(place)+' in the world)</p>'+
+      '<p>Runs on the world board: <b>'+runs.length+'</b></p>'+
+      '<p>Most used weapon: <b>'+(GUNS[fg]?esc(GUNS[fg].name):'not recorded')+'</b></p>'+
+      '<p>Most used cat: <b>'+(SKINS[fc]?esc(SKINS[fc].name):'not recorded')+'</b></p></div></div>'+
+      '<h3>Weapon medals</h3>'+(medals.length?'<div class="hexes">'+medals.map(([gn,pl])=>'<div class="hexWrap" title="'+ord(pl)+' with the '+esc(GUNS[gn].name)+'"><div class="hex m'+pl+'"><canvas width="96" height="64" data-gun="'+gn+'"></canvas></div><small>'+ord(pl)+' · '+esc(GUNS[gn].name)+'</small></div>').join('')+'</div>':'<p class="logKey">No top 3 places with any weapon yet.</p>');
+    preview(document.getElementById('profCv'),SKINS[fc]?fc:'ginger',GUNS[fg]?fg:'blaster');
+    for(const c of el.querySelectorAll('canvas[data-gun]')){const keep=g;g=c.getContext('2d');g.save();g.translate(4,30);g.scale(.85,.85);gunArt(c.dataset.gun,0);g.restore();g=keep}
+  }catch(e){el.innerHTML='<p>Couldn\'t load this profile. Check your internet!</p>'}
 }
 function renderLeader(){
   const el=document.getElementById('lbList'),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
   document.getElementById('lbWorld').className=LB_TAB==='world'?'':'ghost';document.getElementById('lbMine').className=LB_TAB==='mine'?'':'ghost';
-  document.getElementById('lbKey').textContent=LB_TAB==='world'?'Top 100 fastest times in the whole world (scroll for more)':'Top 100 fastest times on this device (scroll for more)';
+  document.getElementById('lbKey').textContent=LB_TAB==='world'&&WORLD_NOTE?WORLD_NOTE:LB_TAB==='world'?'Top 100 fastest times in the whole world (scroll for more)':'Top 100 fastest times on this device (scroll for more)';
   const row=(e,i)=>'<li class="lb click'+(i<3?' top'+i:'')+'" data-i="'+i+'" title="See this run"><b>'+(i+1)+'</b><span>'+esc(e.n)+'</span><em>'+(GUNS[e.gun]?.name||'')+'</em><strong>'+fmtTime(e.t)+'</strong></li>';
   if(LB_TAB==='world'){
     el.innerHTML=WORLD_ERR?'<li class="lb empty">Can\'t reach the world leaderboard right now. Check your internet!</li>':!WORLD?'<li class="lb empty">Loading...</li>':WORLD.length?WORLD.map(row).join(''):'<li class="lb empty">No times yet. Be the first in the world!</li>';
@@ -597,8 +767,9 @@ function renderLeader(){
 // run info page (Oli): click a leaderboard row to see the weapon, cat, level times and its place with that weapon
 const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 let LB_SCROLL=0;
+let RUN_E=null,PROF_BACK='pRun';
 function showRun(list,i){
-  const e=list[i],esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'),G=GUNS[e.gun],K=SKINS[e.skin];
+  const e=list[i];RUN_E=e;document.getElementById('runProf').hidden=!e.uid;const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'),G=GUNS[e.gun],K=SKINS[e.skin];
   LB_SCROLL=document.getElementById('lbList').scrollTop;
   document.getElementById('runTitle').textContent=e.n+"'s run";
   const wr=G?list.slice(0,i).filter(x=>x.gun===e.gun).length+1:0;
@@ -615,6 +786,7 @@ function showRun(list,i){
 
 function shoot(){
   if(!S||S.mode!=='play'||S.cool>0||S.stun>0)return;
+  if(S.tut)S.tut.shots++;
   const G=gunNow();
   const spread=G.egg?[0,0,0]:G.shots>1?[-.17,0,.17]:[0];
   // the Clucker's eggs fly one behind the other in the same direction
@@ -625,7 +797,7 @@ function shoot(){
 }
 
 addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT'){if(e.key==='Enter')(e.target.id==='codeIn'?tryCode():saveTime());return}
+  if(e.target.tagName==='INPUT'){if(e.key==='Enter')(e.target.id==='codeIn'?tryCode():e.target.id.startsWith('ac')?accountSubmit():saveTime());return}
   if(['ArrowUp','ArrowDown',' ','Spacebar'].includes(e.key))e.preventDefault();
   keys[e.key]=1;
   if((e.key===' '||e.key==='Spacebar')&&!e.repeat)shoot();
@@ -658,8 +830,12 @@ function tryCode(){if(SAFE_BUSY)return;const s=document.getElementById('safe'),i
   SAFE_BUSY=true;m.textContent='Code accepted! The safe swings open...';s.classList.add('open');i.blur();
   setTimeout(()=>{SAFE_BUSY=false;show(to)},1400)}
 addEventListener('keyup',e=>{keys[e.key]=0});
-go.addEventListener('click',start);
-document.getElementById('mPlay').addEventListener('click',start);
+go.addEventListener('click',()=>{TUT=false;start()});
+document.getElementById('mPlay').addEventListener('click',()=>show('pPlay'));
+document.getElementById('mLevels').addEventListener('click',()=>{TUT=false;start()});
+document.getElementById('mTut').addEventListener('click',()=>{TUT=true;start()});
+document.getElementById('tutPlay').addEventListener('click',()=>{TUT=false;start()});
+document.getElementById('tutHome').addEventListener('click',()=>show('home'));
 document.getElementById('mGun').addEventListener('click',()=>show('pGun'));
 document.getElementById('mSkin').addEventListener('click',()=>show('pSkin'));
 document.getElementById('mBadges').addEventListener('click',()=>show('pBadges'));
@@ -669,6 +845,15 @@ document.getElementById('lbWorld').addEventListener('click',()=>{LB_TAB='world';
 document.getElementById('lbMine').addEventListener('click',()=>{LB_TAB='mine';renderLeader()});
 document.getElementById('mLog').addEventListener('click',()=>show('pLog'));
 document.getElementById('mCode').addEventListener('click',()=>show('pCode'));
+document.getElementById('mAccount').addEventListener('click',()=>showAccount());
+document.getElementById('acSignIn').addEventListener('click',()=>accountForm('in'));
+document.getElementById('acCreate').addEventListener('click',()=>accountForm('new'));
+document.getElementById('acGo').addEventListener('click',accountSubmit);
+document.getElementById('acBack').addEventListener('click',()=>showAccount());
+document.getElementById('acSignOut').addEventListener('click',signOut);
+document.getElementById('acProfile').addEventListener('click',()=>{PROF_BACK='pAccount';showProfile(ACCOUNT.id,ACCOUNT.name)});
+document.getElementById('runProf').addEventListener('click',()=>{PROF_BACK='pRun';showProfile(RUN_E.uid,RUN_E.n)});
+document.getElementById('profBack').addEventListener('click',()=>{if(PROF_BACK==='pRun')show('pRun');else showAccount()});
 document.getElementById('codeGo').addEventListener('click',tryCode);
 document.getElementById('runBack').addEventListener('click',()=>{show('pLeader');document.getElementById('lbList').scrollTop=LB_SCROLL});
 document.getElementById('mReset').addEventListener('click',()=>show('pReset'));
@@ -701,7 +886,7 @@ hold('bf',' ');document.getElementById('bf').addEventListener('pointerdown',()=>
 function hurt(b,d,kb=6){
   b.hp-=d;b.flash=.12;b.x+=b.kind==='king'?kb/3:kb;
   const big=b.hp<=0;if(big){b.dead=1;stat('kills',1);if(b.kind==='king')stat('kings',1);if(b.kind==='bow')stat('archers',1);if(b.kind==='armour')stat('armours',1)}
-  if(big&&b.kind==='king'){S.msg=3;S.firstKing=(STATS.kings||0)===1}
+  if(big&&b.kind==='king'&&!S.tut){S.msg=3;S.firstKing=(STATS.kings||0)===1}
   for(let i=0;i<(big?16:5);i++){const a=Math.random()*6.28,s=60+Math.random()*160;S.puffs.push({x:b.x,y:b.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:big?.6:.3})}
 }
 function boom(x,y,fromGun){
@@ -723,7 +908,8 @@ function tntStep(dt){
     for(const f of S.fires){
       if(!f.hit&&Math.hypot(f.x-n.x,f.y-n.y)<26+12){f.hit=1;n.gone=1;boom(n.x,n.y);break}
     }
-    if(n.y<TOP-50||n.y>H+50)n.gone=1;
+    if(n.bounce){if(n.y<TOP+30)n.vy=Math.abs(n.vy);if(n.y>BOT-30)n.vy=-Math.abs(n.vy)}
+    else if(n.y<TOP-50||n.y>H+50)n.gone=1;
   }
   S.tnts=S.tnts.filter(n=>!n.gone);
   for(const k of S.booms)k.life-=dt;
@@ -756,7 +942,7 @@ function update(dt){
       if(b.summon<=0){
         b.summon=6+Math.random()*3;
         for(let k=0;k<3;k++){const y=Math.max(TOP+50,Math.min(LANEY(4),b.y+(k-1)*95));
-          spawn.push(makeBlob('backup',b.x+10+Math.random()*30,y,S.wave));
+          const bk=makeBlob('backup',b.x+10+Math.random()*30,y,S.wave);if(S.tut)bk.hp=bk.max=10;spawn.push(bk);
           for(let q=0;q<6;q++)S.puffs.push({x:b.x,y,vx:(Math.random()-.5)*120,vy:(Math.random()-.5)*120,life:.4})}
       }
     }
@@ -779,6 +965,10 @@ function update(dt){
       }
     }
     b.block=Math.max(0,b.block-dt);
+    if(!b.dead&&b.x-b.r<=CASTLE-8&&S.tut){
+      // tutorial: nothing gets hurt, the blob just goes back to try again
+      if(b.kind==='backup')b.dead=1;else{b.x=W+40;S.tut.again=2}
+      continue}
     if(!b.dead&&b.x-b.r<=CASTLE-8){
       if(b.kind==='king'){S.castle=0;S.why='king';end(false);return}
       b.dead=1;
@@ -790,6 +980,8 @@ function update(dt){
   }
   S.blobs.push(...spawn);
   if(S.banner<=0)tntStep(dt);
+  if(S.tut)tutStep(dt);
+  if(S.mode!=='play')return;
   S.fires=S.fires.filter(f=>!f.hit&&f.x<W+30&&f.y>-30&&f.y<H+30);
   for(const a of S.arrows){
     a.x-=380*dt;
@@ -801,6 +993,7 @@ function update(dt){
   for(const c of S.shells||[]){c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy+=900*dt;c.rot+=c.spin*dt;c.life-=dt}
   if(S.shells)S.shells=S.shells.filter(c=>c.life>0);
   const left=S.blobs.filter(b=>!b.dead).length;
+  if(S.tut){hud.textContent='Tutorial · Step '+Math.min(S.tut.i+1,TUT_STEPS.length)+' of '+TUT_STEPS.length;return}
   hud.textContent='Time '+fmtTime(S.time||0)+' · Level '+S.wave+' of '+WAVES+' · Blobs left: '+left+(S.up?' · Minigun!':'')+' · Castle '+Math.round((S.castle??CASTLE_HP)/CASTLE_HP*100)+'%';
   if(!left){
     // run info (Oli): remember how long each level took
@@ -897,7 +1090,7 @@ function inside(){
   g.fillStyle='#3a1d10';g.font='400 22px "Jersey 10",sans-serif';g.fillStyle='#8a5a2b';g.beginPath();g.roundRect(830,166,108,34,6);g.fill();g.fillStyle='#ffd23f';g.fillText('CAT HQ',846,192);
 }
 // ---- rooms inside the castle (Oli): weapons to the left, trophy shelf below, cushion fort above, notice board for the log ----
-let ROOM='hq',BOARD=-1;const CAM={x:0,y:0,t:0},ROOM_POS={hq:[0,0],weapons:[-W,0],badges:[0,H],cats:[0,-H]},ROOM_OF={pGun:'weapons',pBadges:'badges',pSkin:'cats',pLeader:'badges',pRun:'badges'};
+let ROOM='hq',BOARD=-1;const CAM={x:0,y:0,t:0},ROOM_POS={hq:[0,0],weapons:[-W,0],badges:[0,H],cats:[0,-H]},ROOM_OF={pGun:'weapons',pBadges:'badges',pSkin:'cats',pLeader:'badges',pRun:'badges',pProfile:'badges'};
 function cbWall(a,b){const w=g.createLinearGradient(0,0,0,H);w.addColorStop(0,a);w.addColorStop(1,b);g.fillStyle=w;g.fillRect(0,0,W,H);
   g.strokeStyle='#a8743c44';g.lineWidth=2;for(let x=8;x<W;x+=14){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}}
 function weaponRoom(){
@@ -1026,7 +1219,68 @@ function cactus(x,y,k){
   g.restore();
 }
 
+function gunArt(gun,up){
+  // gun
+  const gold='#d4a017',dk=up?'#8a6508':'#2c3038';
+  if(up||gun==='minigun'){
+    const spin=t*40;
+    g.fillStyle='#3a3f48';g.beginPath();g.roundRect(10,-4,30,22,5);g.fill();
+    g.fillStyle='#8b95a3';for(let k=0;k<3;k++){const o=Math.sin(spin+k*2.09)*5;g.fillRect(38,3+o,40,4)}
+    g.fillStyle='#2c3038';g.fillRect(36,-6,6,26);g.fillRect(74,-4,6,22);g.fillRect(20,16,10,12);
+    g.fillStyle='#d4a017';g.fillRect(14,0,20,4);
+  }else if(gun==='cannon'){
+    g.fillStyle=up?gold:'#6b2f1f';g.beginPath();g.roundRect(12,-6,50,22,6);g.fill();
+    g.fillStyle=dk;g.beginPath();g.roundRect(58,-9,14,28,4);g.fill();g.fillRect(20,14,10,14);
+    g.fillStyle='#ff6a1f';g.fillRect(26,0,24,5);
+    g.fillStyle='#ffb020';g.beginPath();g.arc(66,5,6,0,6.28);g.fill();
+  }else if(gun==='wildfire'){
+    g.strokeStyle='#7a3e14';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(40,-24);g.quadraticCurveTo(62,6,40,36);g.stroke();
+    g.strokeStyle='#ff8a1f';g.lineWidth=2;g.beginPath();g.moveTo(40,-24);g.quadraticCurveTo(62,6,40,36);g.stroke();
+    g.strokeStyle='#f4ead2';g.lineWidth=1.5;g.beginPath();g.moveTo(40,-24);g.lineTo(18,6);g.lineTo(40,36);g.stroke();
+    g.fillStyle='#8a5a2b';g.fillRect(18,4.5,52,3);
+    g.fillStyle=Math.sin(t*30)>0?'#ff4d00':'#ffa31a';g.beginPath();g.ellipse(72,6,8+Math.sin(t*40)*2,5,0,0,6.28);g.fill();
+    g.fillStyle='#fff0a0';g.beginPath();g.ellipse(73,6,3,2,0,0,6.28);g.fill();
+  }else if(gun==='spear'){
+    if(!(S&&S.cool>0)){
+      g.fillStyle='#8a5a2b';g.fillRect(-14,3,92,5);g.fillStyle='#6b4423';g.fillRect(14,2,10,7);
+      g.fillStyle='#cfd6de';g.beginPath();g.moveTo(76,-1);g.lineTo(98,5.5);g.lineTo(76,12);g.closePath();g.fill();
+      g.fillStyle='#8b95a3';g.beginPath();g.moveTo(76,5.5);g.lineTo(98,5.5);g.lineTo(76,12);g.closePath();g.fill();
+    }
+  }else if(gun==='awpaw'){
+    g.fillStyle='#4b5a3a';g.beginPath();g.roundRect(6,0,34,12,3);g.fill();
+    g.fillStyle='#2c3038';g.fillRect(36,3,52,5);g.fillRect(84,1,8,9);g.fillRect(20,10,9,16);g.fillRect(52,8,3,12);
+    g.fillStyle='#1a1d22';g.beginPath();g.roundRect(26,-10,26,8,3);g.fill();
+    g.fillStyle='#7fd6ff';g.beginPath();g.arc(52,-6,3.5,0,6.28);g.fill();
+  }else if(gun==='dynamite'){
+    g.fillStyle='#5a3418';g.beginPath();g.roundRect(14,0,34,12,3);g.fill();
+    g.fillStyle='#2c3038';g.fillRect(20,10,10,16);g.fillRect(44,-2,8,16);
+    g.fillStyle='#d62828';g.beginPath();g.roundRect(48,1,20,9,2);g.fill();
+    g.strokeStyle='#3a1d10';g.lineWidth=2;g.beginPath();g.moveTo(68,5);g.lineTo(74,0);g.stroke();
+    g.fillStyle=Math.sin(t*40)>0?'#ffe14a':'#ff7a1a';g.beginPath();g.arc(75,-1,3,0,6.28);g.fill();
+  }else if(gun==='clucker'){
+    // the Clucker: a yellow chicken-shaped blaster with a red comb and an orange beak for a muzzle
+    g.fillStyle='#f5c518';g.beginPath();g.ellipse(36,4,24,11,0,0,6.28);g.fill();
+    g.fillStyle='#e0a800';g.beginPath();g.ellipse(30,7,11,6,-.2,0,6.28);g.fill();
+    g.fillStyle='#e8303a';for(const [cx,r] of[[40,4],[46,5],[52,4]]){g.beginPath();g.arc(cx,-7,r,0,6.28);g.fill()}
+    g.fillStyle='#ff8a1f';g.beginPath();g.moveTo(58,-2);g.lineTo(72,4);g.lineTo(58,10);g.closePath();g.fill();
+    g.fillStyle='#111';g.beginPath();g.arc(52,0,2,0,6.28);g.fill();
+    g.fillStyle='#e8303a';g.beginPath();g.ellipse(57,13,3,4,0,0,6.28);g.fill();
+    g.fillStyle='#2c3038';g.fillRect(20,12,9,14);
+  }else if(gun==='scatter'){
+    g.fillStyle=up?gold:'#7a4a24';g.fillRect(14,0,36,12);
+    g.fillStyle=up?'#f0c040':'#8b95a3';g.beginPath();g.moveTo(46,1);g.lineTo(72,-9);g.lineTo(72,21);g.lineTo(46,11);g.closePath();g.fill();
+    g.fillStyle=dk;g.fillRect(70,-9,5,30);g.fillRect(20,10,10,16);
+    g.fillStyle='#ff6a1f';for(const yy of[-4,6,16]){g.beginPath();g.arc(73,yy-1,2,0,6.28);g.fill()}
+  }else{
+    g.fillStyle=up?gold:'#4a4f5a';g.fillRect(14,0,up?58:46,12);
+    g.fillStyle=dk;g.fillRect(up?68:56,-3,10,18);g.fillRect(20,10,10,16);
+    if(up){g.fillStyle='#ff3b1f';g.fillRect(46,-4,14,4)}
+    g.fillStyle='#ff6a1f';g.fillRect(30,2,16,4);
+  }
+}
 function cat(y,skin=SEL.skin,gun=S?.gun||SEL.gun,up=S?.up,noGun=false,dx=0){
+  if(skin==='champion'){let f=store.get('catdef-favcat','')||'ginger';if(f==='champion'||!SKINS[f])f='ginger';
+    cat(y,f,gun,up,noGun,dx);g.save();g.translate(CASTLE+38+dx,y);drawMedal(STATS.medal||3);g.restore();return}
   const K=SKINS[skin]||DUO_SKINS[skin]||SKINS.ginger;
   if(K.duo){
     // the second brother sits behind, then the first holds the gun and both get a paw on it
@@ -1112,63 +1366,7 @@ function cat(y,skin=SEL.skin,gun=S?.gun||SEL.gun,up=S?.up,noGun=false,dx=0){
   if(K.acc==='tape'){g.fillStyle='#e0c08acc';g.fillRect(0,-40,8,44);g.fillStyle='#8a5a2b';g.font='400 7px "Jersey 10",sans-serif';g.fillText('FRAGILE',-12,30)}
   }
   if(!noGun){
-  // gun
-  const gold='#d4a017',dk=up?'#8a6508':'#2c3038';
-  if(up||gun==='minigun'){
-    const spin=t*40;
-    g.fillStyle='#3a3f48';g.beginPath();g.roundRect(10,-4,30,22,5);g.fill();
-    g.fillStyle='#8b95a3';for(let k=0;k<3;k++){const o=Math.sin(spin+k*2.09)*5;g.fillRect(38,3+o,40,4)}
-    g.fillStyle='#2c3038';g.fillRect(36,-6,6,26);g.fillRect(74,-4,6,22);g.fillRect(20,16,10,12);
-    g.fillStyle='#d4a017';g.fillRect(14,0,20,4);
-  }else if(gun==='cannon'){
-    g.fillStyle=up?gold:'#6b2f1f';g.beginPath();g.roundRect(12,-6,50,22,6);g.fill();
-    g.fillStyle=dk;g.beginPath();g.roundRect(58,-9,14,28,4);g.fill();g.fillRect(20,14,10,14);
-    g.fillStyle='#ff6a1f';g.fillRect(26,0,24,5);
-    g.fillStyle='#ffb020';g.beginPath();g.arc(66,5,6,0,6.28);g.fill();
-  }else if(gun==='wildfire'){
-    g.strokeStyle='#7a3e14';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(40,-24);g.quadraticCurveTo(62,6,40,36);g.stroke();
-    g.strokeStyle='#ff8a1f';g.lineWidth=2;g.beginPath();g.moveTo(40,-24);g.quadraticCurveTo(62,6,40,36);g.stroke();
-    g.strokeStyle='#f4ead2';g.lineWidth=1.5;g.beginPath();g.moveTo(40,-24);g.lineTo(18,6);g.lineTo(40,36);g.stroke();
-    g.fillStyle='#8a5a2b';g.fillRect(18,4.5,52,3);
-    g.fillStyle=Math.sin(t*30)>0?'#ff4d00':'#ffa31a';g.beginPath();g.ellipse(72,6,8+Math.sin(t*40)*2,5,0,0,6.28);g.fill();
-    g.fillStyle='#fff0a0';g.beginPath();g.ellipse(73,6,3,2,0,0,6.28);g.fill();
-  }else if(gun==='spear'){
-    if(!(S&&S.cool>0)){
-      g.fillStyle='#8a5a2b';g.fillRect(-14,3,92,5);g.fillStyle='#6b4423';g.fillRect(14,2,10,7);
-      g.fillStyle='#cfd6de';g.beginPath();g.moveTo(76,-1);g.lineTo(98,5.5);g.lineTo(76,12);g.closePath();g.fill();
-      g.fillStyle='#8b95a3';g.beginPath();g.moveTo(76,5.5);g.lineTo(98,5.5);g.lineTo(76,12);g.closePath();g.fill();
-    }
-  }else if(gun==='awpaw'){
-    g.fillStyle='#4b5a3a';g.beginPath();g.roundRect(6,0,34,12,3);g.fill();
-    g.fillStyle='#2c3038';g.fillRect(36,3,52,5);g.fillRect(84,1,8,9);g.fillRect(20,10,9,16);g.fillRect(52,8,3,12);
-    g.fillStyle='#1a1d22';g.beginPath();g.roundRect(26,-10,26,8,3);g.fill();
-    g.fillStyle='#7fd6ff';g.beginPath();g.arc(52,-6,3.5,0,6.28);g.fill();
-  }else if(gun==='dynamite'){
-    g.fillStyle='#5a3418';g.beginPath();g.roundRect(14,0,34,12,3);g.fill();
-    g.fillStyle='#2c3038';g.fillRect(20,10,10,16);g.fillRect(44,-2,8,16);
-    g.fillStyle='#d62828';g.beginPath();g.roundRect(48,1,20,9,2);g.fill();
-    g.strokeStyle='#3a1d10';g.lineWidth=2;g.beginPath();g.moveTo(68,5);g.lineTo(74,0);g.stroke();
-    g.fillStyle=Math.sin(t*40)>0?'#ffe14a':'#ff7a1a';g.beginPath();g.arc(75,-1,3,0,6.28);g.fill();
-  }else if(gun==='clucker'){
-    // the Clucker: a yellow chicken-shaped blaster with a red comb and an orange beak for a muzzle
-    g.fillStyle='#f5c518';g.beginPath();g.ellipse(36,4,24,11,0,0,6.28);g.fill();
-    g.fillStyle='#e0a800';g.beginPath();g.ellipse(30,7,11,6,-.2,0,6.28);g.fill();
-    g.fillStyle='#e8303a';for(const [cx,r] of[[40,4],[46,5],[52,4]]){g.beginPath();g.arc(cx,-7,r,0,6.28);g.fill()}
-    g.fillStyle='#ff8a1f';g.beginPath();g.moveTo(58,-2);g.lineTo(72,4);g.lineTo(58,10);g.closePath();g.fill();
-    g.fillStyle='#111';g.beginPath();g.arc(52,0,2,0,6.28);g.fill();
-    g.fillStyle='#e8303a';g.beginPath();g.ellipse(57,13,3,4,0,0,6.28);g.fill();
-    g.fillStyle='#2c3038';g.fillRect(20,12,9,14);
-  }else if(gun==='scatter'){
-    g.fillStyle=up?gold:'#7a4a24';g.fillRect(14,0,36,12);
-    g.fillStyle=up?'#f0c040':'#8b95a3';g.beginPath();g.moveTo(46,1);g.lineTo(72,-9);g.lineTo(72,21);g.lineTo(46,11);g.closePath();g.fill();
-    g.fillStyle=dk;g.fillRect(70,-9,5,30);g.fillRect(20,10,10,16);
-    g.fillStyle='#ff6a1f';for(const yy of[-4,6,16]){g.beginPath();g.arc(73,yy-1,2,0,6.28);g.fill()}
-  }else{
-    g.fillStyle=up?gold:'#4a4f5a';g.fillRect(14,0,up?58:46,12);
-    g.fillStyle=dk;g.fillRect(up?68:56,-3,10,18);g.fillRect(20,10,10,16);
-    if(up){g.fillStyle='#ff3b1f';g.fillRect(46,-4,14,4)}
-    g.fillStyle='#ff6a1f';g.fillRect(30,2,16,4);
-  }
+  gunArt(gun,up);
   // paw on gun
   g.fillStyle=K.belly;g.beginPath();g.arc(22,8,7,0,6.28);g.fill();
   }
@@ -1392,6 +1590,7 @@ function draw(){
     }
     g.textAlign='left';g.globalAlpha=1;
   }
+  if(S.tut&&S.mode==='play')drawTut();
   if(S.toast&&S.toast.t>0){
     S.toast.t-=1/60;g.globalAlpha=Math.min(1,S.toast.t*2);
     g.font='400 18px "Jersey 10",sans-serif';const tw=g.measureText(S.toast.text).width+70;
@@ -1408,6 +1607,22 @@ function draw(){
   }
 }
 
+function drawTut(){
+  const T=S.tut,st=TUT_STEPS[Math.min(T.i,TUT_STEPS.length-1)];
+  g.textAlign='center';
+  // instruction card along the top of the desert
+  g.fillStyle='#3a1d10e6';g.fillRect(W/2-330,TOP+8,660,62);
+  g.fillStyle='#ffd23f';g.font='400 21px "Jersey 10",sans-serif';g.fillText(T.done?'Nice!':st.title,W/2,TOP+34);
+  g.fillStyle='#fff4e0';g.font='400 18px "Jersey 10",sans-serif';
+  g.fillText(T.done?(T.i+1<TUT_STEPS.length?'Get ready for the next one...':'You did it!'):T.again?'It reached your castle! Try again':st.k==='shoot'?st.tip+' ('+Math.min(5,T.shots)+'/5)':st.tip,W/2,TOP+58);
+  if(T.ban>0&&!T.done){g.globalAlpha=Math.min(1,T.ban*1.5);g.font='400 54px "Jersey 10",sans-serif';g.lineWidth=8;g.strokeStyle='#3a1d10';
+    g.strokeText(st.title,W/2,H/2);g.fillStyle='#ff8a1f';g.fillText(st.title,W/2,H/2);g.globalAlpha=1}
+  if(st.k==='move'&&!T.done){const x=CASTLE+150,y=S.cat.y,bob=Math.sin(t*6)*4;
+    // arrows next to the cat turn green once you've moved that way
+    g.fillStyle=T.up>.35?'#2f9e44':'#3a1d10';g.beginPath();g.moveTo(x,y-62+bob);g.lineTo(x-18,y-34+bob);g.lineTo(x+18,y-34+bob);g.fill();
+    g.fillStyle=T.down>.35?'#2f9e44':'#3a1d10';g.beginPath();g.moveTo(x,y+52-bob);g.lineTo(x-18,y+24-bob);g.lineTo(x+18,y+24-bob);g.fill()}
+  g.textAlign='left';
+}
 // pixel-art look (Oli): draw at full size, then shrink to a small canvas and blow it back up without smoothing
 const PIX=3,pxc=document.createElement('canvas');
 function pixelate(c,ctx,f=PIX){
