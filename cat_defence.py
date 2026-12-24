@@ -64,7 +64,7 @@ def ordinal(n):
     return f"{n}{'th' if 10 < n % 100 < 14 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
-# tutorial (Oli): learn to move and shoot, then 1v1 battles against every kind of blob, ending with a 100 health King
+# tutorial (Oli): learn to move and shoot, then 1v1 battles against every kind of blob, ending with a 200 health King
 TUT_STEPS = [
     dict(k="move", title="Moving", tip="Press Up and Down to move"),
     dict(k="shoot", title="Shooting", tip="Press Space to shoot. Hold it to keep firing!"),
@@ -74,7 +74,7 @@ TUT_STEPS = [
     dict(k="shield", title="Battle 4: Shield blob", tip="Its shield blocks some of your shots. Keep firing!"),
     dict(k="armour", title="Battle 5: Armour blob", tip="Armour blobs have 100 health!"),
     dict(k="tnt", title="Battle 6: TNT blob", tip="It runs up and down. Hit it to blow it up!"),
-    dict(k="king", title="Final battle: King blob", tip="100 health, and he summons backup! Don't let him reach the castle"),
+    dict(k="king", title="Final battle: King blob", tip="200 health, and he summons backup! Don't let him reach the castle"),
 ]
 PIX = 3                  # pixel-art block size
 SAVE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cat_defence_save.json")
@@ -192,6 +192,7 @@ UPDATES = [
     ("m", "New Use code button: a safe drops into the castle, type a secret code to open it! Leaderboards now show the top 100 times. Scroll down to see them all."),
     ("m", "Click any run on the leaderboard to see its info page: weapon, cat, time on each level, and its place with that weapon."),
     ("M", "Big update! Play now lets you choose Levels or a new Tutorial. Accounts are here: Sign In or Create an Account with a 4 digit PIN, and click a run to see the player's profile with weapon medals. A secret cat has appeared... The update size key was removed from the Update log."),
+    ("p", "The tutorial's King blob now has 200 health and his backup has 20 health."),
 ]
 
 
@@ -975,7 +976,6 @@ class Game:
             else:
                 b = self.make_blob(st["k"], W + 40, lane_y(2), 3)
                 if st["k"] == "king":
-                    b["hp"] = b["max"] = 100
                     b["summon"] = 3
                 S["blobs"].append(b)
             return
@@ -1150,10 +1150,7 @@ class Game:
                     b["summon"] = 6 + random.random() * 3
                     for k in range(3):
                         y = max(TOP + 50, min(lane_y(4), b["y"] + (k - 1) * 95))
-                        bk = self.make_blob("backup", b["x"] + 10 + random.random() * 30, y, S["wave"])
-                        if S.get("tut"):
-                            bk["hp"] = bk["max"] = 10
-                        spawn.append(bk)
+                        spawn.append(self.make_blob("backup", b["x"] + 10 + random.random() * 30, y, S["wave"]))
                         self.puff(b["x"], y, 6, (20, 80), .4)
             if b["kind"] == "bow" and b["x"] < W - 20:
                 b["shot"] -= dt
