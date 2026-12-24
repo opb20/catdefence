@@ -528,7 +528,8 @@ const UPDATES=[
   ["m","Click any run on the leaderboard to see its info page: weapon, cat, time on each level, and its place with that weapon."],
   ["M","Big update! Play now lets you choose Levels or a new Tutorial. Accounts are here: Sign In or Create an Account with a 4 digit PIN, and click a run to see the player's profile with weapon medals. A secret cat has appeared... The update size key was removed from the Update log."],
   ["p","The tutorial's King blob now has 200 health and his backup has 20 health."],
-  ["p","Your progress (badges, unlocked cats and weapons) is now saved to your account, so signing in on another device brings it with you."]];
+  ["p","Your progress (badges, unlocked cats and weapons) is now saved to your account, so signing in on another device brings it with you."],
+  ["p","Signing out now leaves a fresh guest game on that device. Your account keeps all its progress, ready for when you sign back in."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -712,7 +713,9 @@ function showAccount(msg){
   document.getElementById('acIn').hidden=!ACCOUNT;document.getElementById('acOut').hidden=!!ACCOUNT;
   document.getElementById('acWho').textContent=ACCOUNT?'Signed in as '+ACCOUNT.name:'Sign in to keep your name on the world leaderboard';
   document.getElementById('acNote').textContent=msg||'';show('pAccount')}
-function signOut(){CLOUD_OK=false;saveAccount(null);store.set('catdef-favcat','');showAccount('Signed out')}
+// signing out leaves a fresh guest game behind (Oli); the account keeps its progress online
+function signOut(){CLOUD_OK=false;clearTimeout(CLOUD_T);saveAccount(null);resetLocal();
+  for(const k of ['catdef-favcat','catdef-myruns','catdef-name'])try{localStorage.removeItem(k)}catch(e){}showAccount('Signed out')}
 // your most used cat (from your runs on the world board) wears the medal on the secret cat
 async function refreshFav(){
   if(!ACCOUNT)return;
@@ -879,14 +882,14 @@ document.getElementById('codeGo').addEventListener('click',tryCode);
 document.getElementById('runBack').addEventListener('click',()=>{show('pLeader');document.getElementById('lbList').scrollTop=LB_SCROLL});
 document.getElementById('mReset').addEventListener('click',()=>show('pReset'));
 document.getElementById('rNo').addEventListener('click',()=>show('home'));
-document.getElementById('rYes').addEventListener('click',()=>{
+document.getElementById('rYes').addEventListener('click',()=>{resetLocal();show('home')});
+function resetLocal(){
   // back to only the 6 free cats, the 3 starter guns and no badges
   STATS={};store.set('catdef-stats','{}');
   try{localStorage.removeItem('catdef-mini')}catch(e){}
   SEL.gun='blaster';SEL.skin='ginger';store.set('catdef-gun','blaster');store.set('catdef-skin','ginger');
   REVEALED.clear();store.set('catdef-revealed','[]');
-  show('home');
-});
+}
 // pause button, top right of every level
 const pauseBtn=document.getElementById('pauseBtn');
 function pause(){if(!S||S.mode!=='play')return;S.mode='pause';for(const k in keys)keys[k]=0;show('pPause')}

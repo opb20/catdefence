@@ -194,6 +194,7 @@ UPDATES = [
     ("M", "Big update! Play now lets you choose Levels or a new Tutorial. Accounts are here: Sign In or Create an Account with a 4 digit PIN, and click a run to see the player's profile with weapon medals. A secret cat has appeared... The update size key was removed from the Update log."),
     ("p", "The tutorial's King blob now has 200 health and his backup has 20 health."),
     ("p", "Your progress (badges, unlocked cats and weapons) is now saved to your account, so signing in on another device brings it with you."),
+    ("p", "Signing out now leaves a fresh guest game on that device. Your account keeps all its progress, ready for when you sign back in."),
 ]
 
 
@@ -903,10 +904,16 @@ class Game:
         if a:
             self.button("My profile", bx, 214, 260, 50, lambda: self.open_profile(a["id"], a["name"], "account"), True)
 
-            def out():
+            def out():  # signing out leaves a fresh guest game behind (Oli); the account keeps its progress online
                 self.cloud_ok = False
+                if self.cloud_timer:
+                    self.cloud_timer.cancel()
                 self.save_account(None)
-                self.save.data.pop("favcat", None)
+                self.reset_progress()
+                for k in ("favcat", "myruns", "name"):
+                    self.save.data.pop(k, None)
+                self.save.write()
+                self.screen = "account"
                 self.ac_note = "Signed out"
             self.button("Sign out", bx, 274, 260, 50, out)
         else:
