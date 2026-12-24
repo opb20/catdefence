@@ -529,7 +529,8 @@ const UPDATES=[
   ["M","Big update! Play now lets you choose Levels or a new Tutorial. Accounts are here: Sign In or Create an Account with a 4 digit PIN, and click a run to see the player's profile with weapon medals. A secret cat has appeared... The update size key was removed from the Update log."],
   ["p","The tutorial's King blob now has 200 health and his backup has 20 health."],
   ["p","Your progress (badges, unlocked cats and weapons) is now saved to your account, so signing in on another device brings it with you."],
-  ["p","Signing out now leaves a fresh guest game on that device. Your account keeps all its progress, ready for when you sign back in."]];
+  ["p","Signing out now leaves a fresh guest game on that device. Your account keeps all its progress, ready for when you sign back in."],
+  ["p","Signing back in always gives the Champion cat back if you still hold a top 3 world run."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -734,14 +735,14 @@ function mergeStats(a,b){const o={...a};for(const k in b){const x=b[k];if(typeof
   o[k]=k==='medal'?(o[k]?Math.min(o[k],x):x):Math.max(o[k]||0,x)}return o}
 async function cloudPull(){
   if(!ACCOUNT)return;CLOUD_OK=false;
+  // the medal comes from the world board itself, so it is checked even if the saved progress can't be loaded
+  try{const w=await (await fetch(SB_URL+'/rest/v1/scores?select=id,user_id&order=time.asc&limit=3',{headers:{apikey:SB_KEY}})).json();
+    checkMedal(w.map(e=>({id:e.id,uid:e.user_id})))}catch(e){}
   try{const r=await fetch(SB_URL+'/rest/v1/progress?select=data&user_id=eq.'+ACCOUNT.id,{headers:await sbAuthHeaders()});if(!r.ok)return;
     const d=(await r.json())[0]?.data||{};if(!ACCOUNT)return;
     STATS=mergeStats(STATS,d.stats||{});for(const x of d.revealed||[])REVEALED.add(x);
     try{localStorage.setItem('catdef-stats',JSON.stringify(STATS));localStorage.setItem('catdef-revealed',JSON.stringify([...REVEALED]))}catch(e){}
-    CLOUD_OK=true;
-    try{const w=await (await fetch(SB_URL+'/rest/v1/scores?select=id,user_id&order=time.asc&limit=3',{headers:{apikey:SB_KEY}})).json();
-      checkMedal(w.map(e=>({id:e.id,uid:e.user_id})))}catch(e){}
-    cloudPush()}catch(e){}}
+    CLOUD_OK=true;cloudPush()}catch(e){}}
 function cloudSoon(){if(!CLOUD_OK||!ACCOUNT)return;clearTimeout(CLOUD_T);CLOUD_T=setTimeout(cloudPush,1500)}
 async function cloudPush(){
   if(!CLOUD_OK||!ACCOUNT)return;

@@ -195,6 +195,7 @@ UPDATES = [
     ("p", "The tutorial's King blob now has 200 health and his backup has 20 health."),
     ("p", "Your progress (badges, unlocked cats and weapons) is now saved to your account, so signing in on another device brings it with you."),
     ("p", "Signing out now leaves a fresh guest game on that device. Your account keeps all its progress, ready for when you sign back in."),
+    ("p", "Signing back in always gives the Champion cat back if you still hold a top 3 world run."),
 ]
 
 
@@ -846,6 +847,11 @@ class Game:
         if not a:
             return
         self.cloud_ok = False
+        try:  # the medal comes from the world board itself, so it is checked even if the saved progress can't be loaded
+            w = json.loads(self.sb("scores?select=id,user_id&order=time.asc&limit=3"))
+            self.check_medal([{"id": e.get("id"), "uid": e.get("user_id")} for e in w])
+        except Exception:
+            pass
         try:
             rows = json.loads(self.sb_auth(f"progress?select=data&user_id=eq.{a['id']}"))
         except Exception:
@@ -860,11 +866,6 @@ class Game:
         rev = self.save.data.setdefault("revealed", [])
         rev.extend(x for x in d.get("revealed") or [] if x not in rev)
         self.cloud_ok = True
-        try:
-            w = json.loads(self.sb("scores?select=id,user_id&order=time.asc&limit=3"))
-            self.check_medal([{"id": e.get("id"), "uid": e.get("user_id")} for e in w])
-        except Exception:
-            pass
         self.save.write()
         self.cloud_push()
 
