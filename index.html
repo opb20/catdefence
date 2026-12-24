@@ -141,6 +141,7 @@ button,canvas,.opt,#pad{-webkit-user-select:none;user-select:none;-webkit-touch-
 .lb b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#3a1d10;color:#fff4e0;flex:none}
 .lb span{flex:1;text-align:left;font-weight:800}.lb em{font-style:normal;font-size:12px;opacity:.75}.lb strong{font:400 20px "Jersey 10",sans-serif;min-width:80px;text-align:right}
 .lbTabs{margin:0}.lbTabs button{padding:6px 18px;font-size:16px}
+#accList{list-style:none;margin:0;display:flex;flex-direction:column;width:min(560px,92%);gap:5px;max-height:300px;overflow-y:auto;padding:0 10px 6px;overscroll-behavior:contain}#pAccounts h2{margin:0}#pAccounts .logKey{margin:2px 0}#pAccounts .lb{padding:1px 14px;font-size:14px}#pAccounts .lb b{width:22px;height:22px;font-size:12px}#pAccounts .lb strong{font-size:17px}
 #pLeader h2{margin:0}#pLeader .logKey{margin:2px 0}#lbList{gap:5px;max-height:262px;overflow-y:auto;padding:0 10px 6px;overscroll-behavior:contain}#pLeader .lb{padding:1px 14px;font-size:14px}#pLeader .lb b{width:22px;height:22px;font-size:12px}#pLeader .lb strong{font-size:17px}#pLeader .back{margin-top:6px}
 .lb.top0 b{background:#ffd23f;color:#3a1d10}.lb.top1 b{background:#c9ced6;color:#3a1d10}.lb.top2 b{background:#cd7f32}.lb.empty{justify-content:center}
 .lb::after{content:"";position:absolute;left:-6px;right:-6px;bottom:-5px;height:4px;border-radius:2px;background:#d4a017}
@@ -263,6 +264,12 @@ h1,h2,.sect h3{text-shadow:3px 3px 0 #3a1d10;letter-spacing:.04em}
       <div class="row lbTabs"><button id="lbWorld">World</button><button id="lbMine" class="ghost">This device</button></div>
       <p class="logKey" id="lbKey">Fastest times to beat all 10 levels</p>
       <ol id="lbList"></ol>
+      <button class="back ghost">Back</button>
+    </div>
+    <div class="panel" id="pAccounts" hidden>
+      <h2>All accounts</h2>
+      <p class="logKey" id="accKey">Loading...</p>
+      <ol id="accList"></ol>
       <button class="back ghost">Back</button>
     </div>
   </div>
@@ -405,7 +412,7 @@ function renderBadges(){
   document.getElementById('badgeList').innerHTML=BADGES.map(b=>{const v=STATS[b.id]||0,n=tierOf(b,v),next=b.goals[n];
     return '<div class="badge"><div class="medal" style="background:'+TIERS[n][0]+'">'+TIERS[n][1]+'</div><div><b>'+b.name+' · '+TIERS[n][2]+'</b><small>'+b.what+': '+v+(next?' · '+TIERS[n+1][2]+' at '+next:' · Gold earned!')+'</small><small>Gold reward: '+(b.reward?(n===3?b.reward+' (unlocked!)':b.reward):'secret')+'</small><div class="pips">'+b.goals.map((g,i)=>'<i style="background:'+(i<n?TIERS[i+1][0]:'')+'" title="'+TIERS[i+1][2]+': '+g+'"></i>').join('')+'</div></div></div>'}).join('');
 }
-const panels=['home','pGun','pSkin','pBadges','pReset','pEnd','pPause','pReveal','pLog','pLeader','pCode','pRun','pPlay','pTut','pAccount','pAcForm','pProfile'].map(i=>document.getElementById(i));
+const panels=['home','pGun','pSkin','pBadges','pReset','pEnd','pPause','pReveal','pLog','pLeader','pCode','pRun','pPlay','pTut','pAccount','pAcForm','pProfile','pAccounts'].map(i=>document.getElementById(i));
 function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
   const paused=S&&S.mode==='pause'&&(id==='pPause'||id==='pBadges');
   // going back into the castle (e.g. Retreat to castle) throws the run away, so the leaderboard timer starts again from 0
@@ -531,7 +538,8 @@ const UPDATES=[
   ["p","Your progress (badges, unlocked cats and weapons) is now saved to your account, so signing in on another device brings it with you."],
   ["p","Signing out now leaves a fresh guest game on that device. Your account keeps all its progress, ready for when you sign back in."],
   ["p","Signing back in always gives the Champion cat back if you still hold a top 3 world run."],
-  ["p","Switching straight to another account no longer carries the last account's progress or Champion cat over."]];
+  ["p","Switching straight to another account no longer carries the last account's progress or Champion cat over."],
+  ["p","A secret master key has been added..."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -845,9 +853,22 @@ let typed='';
 function redeem(raw){
   const c=String(raw).toLowerCase().replace(/[^a-z]/g,'');
   if(c==='chickendefence'){STATS.chicken=1;store.set('catdef-stats',JSON.stringify(STATS));return 'pSkin'}
+  if(c==='mifn'){loadAccounts();return 'pAccounts'} // master key (Oli): every account that has been made
   if(c==='hacking'||c==='hackinglol'){for(const b of BADGES)STATS[b.id]=Math.max(STATS[b.id]||0,b.goals[2]);store.set('catdef-stats',JSON.stringify(STATS));return 'pBadges'}
   return null;
 }
+// master key page: usernames come from the list_accounts database function (never PINs)
+async function loadAccounts(){
+  const el=document.getElementById('accList'),k=document.getElementById('accKey'),esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  el.innerHTML='';k.textContent='Loading...';
+  try{const r=await fetch(SB_URL+'/rest/v1/rpc/list_accounts',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw 0;
+    const acc=await r.json(),best={},cnt={};
+    try{for(const x of await (await fetch(SB_URL+'/rest/v1/scores?select=user_id,time&user_id=not.is.null&limit=10000',{headers:{apikey:SB_KEY}})).json()){
+      cnt[x.user_id]=(cnt[x.user_id]||0)+1;if(!(best[x.user_id]<=x.time))best[x.user_id]=x.time}}catch(e){}
+    k.textContent=acc.length+' account'+(acc.length===1?' has':'s have')+' been made. Click one to see its profile';
+    el.innerHTML=acc.length?acc.map((a,i)=>'<li class="lb click" data-i="'+i+'" title="See this profile"><b>'+(i+1)+'</b><span>'+esc(a.name||'?')+'</span><em>Joined '+String(a.joined||'').slice(0,10)+' · '+(cnt[a.id]||0)+' run'+(cnt[a.id]===1?'':'s')+'</em><strong>'+(best[a.id]?fmtTime(best[a.id]):'-')+'</strong></li>').join(''):'<li class="lb empty">No accounts yet</li>';
+    for(const li of el.querySelectorAll('li.click'))li.addEventListener('click',()=>{const a=acc[+li.dataset.i];PROF_BACK='pAccounts';showProfile(a.id,a.name)});
+  }catch(e){k.textContent='Couldn\'t load the accounts. Check your internet!'}}
 // Use code (Oli): the safe on the pCode panel
 let SAFE_BUSY=false;
 function openSafe(){const s=document.getElementById('safe'),i=document.getElementById('codeIn');
@@ -883,7 +904,7 @@ document.getElementById('acBack').addEventListener('click',()=>showAccount());
 document.getElementById('acSignOut').addEventListener('click',signOut);
 document.getElementById('acProfile').addEventListener('click',()=>{PROF_BACK='pAccount';showProfile(ACCOUNT.id,ACCOUNT.name)});
 document.getElementById('runProf').addEventListener('click',()=>{PROF_BACK='pRun';showProfile(RUN_E.uid,RUN_E.n)});
-document.getElementById('profBack').addEventListener('click',()=>{if(PROF_BACK==='pRun')show('pRun');else showAccount()});
+document.getElementById('profBack').addEventListener('click',()=>{if(PROF_BACK==='pRun'||PROF_BACK==='pAccounts')show(PROF_BACK);else showAccount()});
 document.getElementById('codeGo').addEventListener('click',tryCode);
 document.getElementById('runBack').addEventListener('click',()=>{show('pLeader');document.getElementById('lbList').scrollTop=LB_SCROLL});
 document.getElementById('mReset').addEventListener('click',()=>show('pReset'));

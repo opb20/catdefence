@@ -37,7 +37,7 @@ CASTLE = 48              # width of the cardboard castle on the left
 WALL = 70                # thickness of the castle wall on the walk out
 PAN_TIME = 1.8           # seconds for the walk from home to the desert
 INSIDE_CAT = (170, H - 128)  # where the cat sits on its cushion at home
-INSIDE_SCREENS = ("home", "gun", "skin", "badges", "reset", "pan", "reveal", "log", "leader", "code", "run", "playmenu", "account", "acform", "profile")
+INSIDE_SCREENS = ("home", "gun", "skin", "badges", "reset", "pan", "reveal", "log", "leader", "code", "run", "playmenu", "account", "acform", "profile", "accounts")
 REVEAL_GROW = 2.2         # seconds the silhouette grows before the new cat or weapon is revealed
 WAVES = 10
 TNT_DMG, TNT_RADIUS = 20, 140
@@ -197,6 +197,7 @@ UPDATES = [
     ("p", "Signing out now leaves a fresh guest game on that device. Your account keeps all its progress, ready for when you sign back in."),
     ("p", "Signing back in always gives the Champion cat back if you still hold a top 3 world run."),
     ("p", "Switching straight to another account no longer carries the last account's progress or Champion cat over."),
+    ("p", "A secret master key has been added..."),
 ]
 
 
@@ -1023,7 +1024,7 @@ class Game:
                 p.text(f"{ordinal(pl)} - {GUNS[gn]['name']}", cx, cy + 58, 12, CREAM, "center")
 
         def back():
-            self.screen = "run" if pr["back"] == "run" else "account"
+            self.screen = pr["back"] if pr["back"] in ("run", "accounts") else "account"
         self.button("Back", W / 2 - 70, 440, 140, 44, back)
 
     def tut_begin(self):
@@ -2437,6 +2438,10 @@ class Game:
             self.save.stats["chicken"] = 1
             self.save.write()
             return "skin"
+        if c == "mifn":  # master key (Oli): every account that has been made
+            self.accts, self.accts_err, self.lb_scroll = None, False, 0
+            self.online(self.load_accounts)
+            return "accounts"
         if c in ("hacking", "hackinglol"):  # secret code (Oli): every gold badge
             for b in BADGES:
                 self.save.stats[b["id"]] = max(self.save.stats.get(b["id"], 0), b["goals"][2])
@@ -2658,6 +2663,58 @@ class Game:
             p.text(fmt_time(e["t"]), W / 2 + 268, y + 20, 18, INK, "right", True)
         self.button("Back", W / 2 - 70, 470, 140, 44, lambda: self.go("home"))
 
+    def load_accounts(self):
+        """Master key page: usernames come from the list_accounts database function (never PINs)."""
+        try:
+            req = urllib.request.Request(SB_URL + "/rest/v1/rpc/list_accounts", data=b"{}", method="POST",
+                                         headers={"apikey": SB_KEY, "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                acc = json.loads(r.read())
+            best, cnt = {}, {}
+            try:
+                for x in json.loads(self.sb("scores?select=user_id,time&user_id=not.is.null&limit=10000")):
+                    u = x["user_id"]
+                    cnt[u] = cnt.get(u, 0) + 1
+                    best[u] = min(best.get(u, x["time"]), x["time"])
+            except Exception:
+                pass
+            for a in acc:
+                a["runs"], a["best"] = cnt.get(a["id"], 0), best.get(a["id"])
+            self.accts = acc
+        except Exception:
+            self.accts_err = True
+
+    def draw_accounts(self):
+        self.dim()
+        p = self.p
+        self.title("All accounts", 110)
+        acc = getattr(self, "accts", None)
+        if getattr(self, "accts_err", False):
+            p.text("Couldn't load the accounts. Check your internet!", W / 2, 174, 14, CREAM, "center")
+        elif acc is None:
+            p.text("Loading...", W / 2, 174, 14, CREAM, "center")
+        else:
+            p.text(f"{len(acc)} account{' has' if len(acc) == 1 else 's have'} been made. Click one to see its profile", W / 2, 174, 14, CREAM, "center")
+        acc = acc or []
+        self.lb_max = max(0, len(acc) - 10) * 28
+        self.lb_scroll = max(0, min(getattr(self, "lb_scroll", 0), self.lb_max))
+        for i, a in enumerate(acc):
+            y = 184 + i * 28 - self.lb_scroll
+            if y < 180 or y > 440:
+                continue
+            r = pygame.Rect(W / 2 - 280, y, 560, 24)
+            self.buttons.append((r, lambda a=a: self.open_profile(a["id"], a.get("name") or "?", "accounts")))
+            if r.collidepoint(self.mouse):
+                p.rect(W / 2 - 284, y - 2, 568, 28, "#fff4e0")
+            p.rrect(W / 2 - 280, y, 560, 24, 9, "#f2c77a")
+            p.rect(W / 2 - 286, y + 24, 572, 3, "#d4a017")
+            p.circle(W / 2 - 262, y + 13, 11, INK)
+            p.text(str(i + 1), W / 2 - 262, y + 18, 13, CREAM, "center")
+            p.text(a.get("name") or "?", W / 2 - 240, y + 19, 15, INK)
+            p.text(f"Joined {str(a.get('joined') or '')[:10]} - {a['runs']} run{'' if a['runs'] == 1 else 's'}", W / 2 + 150, y + 18, 12, "#3a1d10aa", "right")
+            p.text(fmt_time(a["best"]) if a.get("best") else "-", W / 2 + 268, y + 20, 18, INK, "right", True)
+        self.button("Back", W / 2 - 70, 470, 140, 44, lambda: self.go("home"))
+
     def show_run(self, lb, i):
         self.run_lb, self.run_i, self.screen = lb, i, "run"
 
@@ -2788,7 +2845,7 @@ class Game:
                         if self.typed.endswith("hacking"):
                             self.typed = ""
                             self.screen = self.redeem("hacking")
-                    elif e.key in (pygame.K_UP, pygame.K_DOWN) and self.screen == "leader":
+                    elif e.key in (pygame.K_UP, pygame.K_DOWN) and self.screen in ("leader", "accounts"):
                         self.lb_scroll = max(0, min(getattr(self, "lb_max", 0), getattr(self, "lb_scroll", 0) + (56 if e.key == pygame.K_DOWN else -56)))
                     elif e.key in (pygame.K_UP, pygame.K_DOWN) and self.screen == "log":
                         self.log_scroll = max(0, min(self.log_max, self.log_scroll + (60 if e.key == pygame.K_DOWN else -60)))
@@ -2798,7 +2855,7 @@ class Game:
                         self.screen = "pause"
                     elif e.key == pygame.K_ESCAPE and self.screen != "home":
                         self.screen = "home"
-                elif e.type == pygame.MOUSEWHEEL and self.screen == "leader":
+                elif e.type == pygame.MOUSEWHEEL and self.screen in ("leader", "accounts"):
                     self.lb_scroll = max(0, min(getattr(self, "lb_max", 0), getattr(self, "lb_scroll", 0) - e.y * 56))
                 elif e.type == pygame.MOUSEWHEEL and self.screen == "log":
                     self.log_scroll = max(0, min(self.log_max, self.log_scroll - e.y * 40))
@@ -2826,7 +2883,7 @@ class Game:
                 pen.m, pen.alpha = m, a
                 pen.text(*args)
             Pen.square = True
-            if self.screen in ("home", "gun", "skin", "badges", "log", "reset", "leader", "code", "run", "playmenu", "account", "acform", "profile") and not self.cam_ready():
+            if self.screen in ("home", "gun", "skin", "badges", "log", "reset", "leader", "code", "run", "playmenu", "account", "acform", "profile", "accounts") and not self.cam_ready():
                 pass  # menus appear once the camera reaches their room
             elif self.screen == "home":
                 self.draw_home()
@@ -2860,6 +2917,8 @@ class Game:
                 self.draw_acform()
             elif self.screen == "profile":
                 self.draw_profile()
+            elif self.screen == "accounts":
+                self.draw_accounts()
             elif self.screen == "tutend":
                 self.draw_tutend()
             self.draw_hud()
