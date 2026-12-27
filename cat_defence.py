@@ -198,6 +198,7 @@ UPDATES = [
     ("p", "Signing back in always gives the Champion cat back if you still hold a top 3 world run."),
     ("p", "Switching straight to another account no longer carries the last account's progress or Champion cat over."),
     ("p", "A secret master key has been added..."),
+    ("p", "If the Champion is the cat you use most, it now wears your second most used cat instead."),
 ]
 
 
@@ -511,7 +512,7 @@ class Game:
         self.cloud_ok, self.cloud_timer = False, None
         self.save.on_write = self.cloud_soon
         if self.account() and SB_URL.startswith("http"):
-            threading.Thread(target=self.cloud_pull, daemon=True).start()
+            threading.Thread(target=lambda: (self.cloud_pull(), self.refresh_fav()), daemon=True).start()
         self.t = 0.0
         self.S = None
         self.screen = "home"
@@ -822,8 +823,8 @@ class Game:
             return
         try:
             d = json.loads(self.sb(f"scores?select=skin&user_id=eq.{a['id']}"))
-            f = most_used([x.get("skin") for x in d])
-            if f and f != "champion":
+            f = most_used([x.get("skin") for x in d if x.get("skin") != "champion"])  # Oli: Champion wears your next most used cat
+            if f:
                 self.save.data["favcat"] = f
                 self.save.write()
         except Exception:

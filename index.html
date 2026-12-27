@@ -539,7 +539,8 @@ const UPDATES=[
   ["p","Signing out now leaves a fresh guest game on that device. Your account keeps all its progress, ready for when you sign back in."],
   ["p","Signing back in always gives the Champion cat back if you still hold a top 3 world run."],
   ["p","Switching straight to another account no longer carries the last account's progress or Champion cat over."],
-  ["p","A secret master key has been added..."]];
+  ["p","A secret master key has been added..."],
+  ["p","If the Champion is the cat you use most, it now wears your second most used cat instead."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -733,7 +734,7 @@ function signOut(){CLOUD_OK=false;clearTimeout(CLOUD_T);saveAccount(null);resetL
 async function refreshFav(){
   if(!ACCOUNT)return;
   try{const r=await fetch(SB_URL+'/rest/v1/scores?select=skin&user_id=eq.'+ACCOUNT.id,{headers:{apikey:SB_KEY}});const d=await r.json();
-    const f=mostUsed(d.map(x=>x.skin));if(f&&f!=='champion')store.set('catdef-favcat',f)}catch(e){}}
+    const f=mostUsed(d.map(x=>x.skin).filter(s=>s!=='champion'));if(f)store.set('catdef-favcat',f)}catch(e){}}
 function mostUsed(list){const c={};for(const x of list)if(x)c[x]=(c[x]||0)+1;return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||null}
 // secret cat (Oli): anyone with a top 3 world run gets their most used cat wearing a medal (gold 1st, silver 2nd, bronze 3rd)
 function checkMedal(list=WORLD){
@@ -1698,7 +1699,7 @@ function loop(ts){
 
 function boot(d){
   if(d&&d.S&&d.S.mode==='play'){S=d.S;over.hidden=true;VIEW='desert'}
-  if(ACCOUNT)cloudPull();
+  if(ACCOUNT){cloudPull();refreshFav()}
   requestAnimationFrame(loop);
 }
 window.claude?.hot?.snapshot?.(()=>({S}));
