@@ -312,6 +312,10 @@ const DUO_SKINS={
   moshi:{name:'Moshi',body:'#9a8f84',tail:'#7d7268',belly:'#ece6dc',stripe:'#4a3f36',eye:'#8a9a3c',whisk:'#fff8',tabby:1,acc:'witch',hat:'#f07a1a',hatDk:'#c45a0a'},
   vesper:{name:'Vesper',body:'#8f949c',tail:'#80858d',belly:'#a3a8b0',stripe:'#8f949c',eye:'#6fa86a',whisk:'#fff8',bigEars:1,collar:'#e9e4d8',tag:'silver'},
   saffy:{name:'Saffy',body:'#868a90',tail:'#777b81',belly:'#9ca0a6',stripe:'#6d7177',eye:'#c2c96a',whisk:'#fff8',bigEars:1,collar:'#5f8f96',tag:'bell'},
+  // Toby & Tillie (Oli, from photos): Toby is a fluffy black cat with a white chest, white paws and a huge tail;
+  // Tillie is a short-haired black and white cat with a white blaze, a white side patch and a black spot on her pink nose
+  toby:{name:'Toby',body:'#1f1d22',tail:'#1a181d',belly:'#f4f1ea',stripe:'#1f1d22',eye:'#a3b05a',whisk:'#fff8',fluffy:1,paws:'#f4f1ea'},
+  tillie:{name:'Tillie',body:'#1f1d22',tail:'#1f1d22',belly:'#f7f5f0',stripe:'#1f1d22',eye:'#b4c972',whisk:'#fff8',blaze:1,paws:'#f7f5f0'},
   maali:{name:'Maali',body:'#6e6253',tail:'#5a4f43',belly:'#b8ab98',stripe:'#2e261f',eye:'#5fae6a',whisk:'#fff8',tabby:1,acc:'witch',hat:'#8f6bc4',hatDk:'#6a4a9c'}};
 const SKINS={
   ginger:{name:'Muffin',body:'#f3922b',tail:'#e07a1a',belly:'#ffd9a8',stripe:'#c8651a',eye:'#1d3b12',whisk:'#fff8'},
@@ -323,6 +327,8 @@ const SKINS={
   moshimaali:{name:'Moshi & Maali',duo:['moshi','maali']},
   // Vesper & Saffy: two grey sisters with big ears and collars who share one gun (Vesper sits behind on the left)
   vespersaffy:{name:'Vesper & Saffy',duo:['saffy','vesper']},
+  // Toby & Tillie (Oli): Toby sits behind, Tillie holds the gun
+  tobytillie:{name:'Toby & Tillie',duo:['tillie','toby']},
   // Nugget: a chicken who thinks it's a cat (special)
   // Champion (Oli): secret cat for a top 3 world run: your most used cat wearing a gold, silver or bronze medal
   champion:{name:'Champion',body:'#e8893a',tail:'#d0702a',belly:'#fff1dc',stripe:'#c4621f',eye:'#2f9e44',whisk:'#fff',medal:1,locked:()=>!STATS.medal,lockMsg:'Secret!'},
@@ -435,7 +441,7 @@ function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
 // weapon rarities (Oli): the card background shows the rarity colour
 const RARITY={common:['Common','#c9ccd1'],rare:['Rare','#8ec5ff'],epic:['Epic','#c9a2f2'],legendary:['Legendary','#f5c84a'],special:['Special','#8fdc8a'],secret:['Secret','#ff6b6b']};
 const GUN_RARITY={blaster:'common',scatter:'common',cannon:'common',awpaw:'rare',spear:'epic',minigun:'rare',dynamite:'epic',wildfire:'legendary',clucker:'secret'};
-const SKIN_RARITY={ginger:'common',black:'common',calico:'common',white:'common',grape:'rare',ninja:'rare',sandy:'rare',kingcat:'epic',cardboard:'epic',goldie:'legendary',oreo:'special',tabby:'special',moshimaali:'special',vespersaffy:'special',chicken:'secret',champion:'secret'};
+const SKIN_RARITY={ginger:'common',black:'common',calico:'common',white:'common',grape:'rare',ninja:'rare',sandy:'rare',kingcat:'epic',cardboard:'epic',goldie:'legendary',oreo:'special',tabby:'special',moshimaali:'special',vespersaffy:'special',tobytillie:'special',chicken:'secret',champion:'secret'};
 // weapon stats for the picker: damage per bullet and bullets per second, plus each weapon's special ability
 const ABILITY={blaster:'Original, Simple, Effective.',scatter:'Fires 3 bullets in a spread',cannon:'Big bullets with big knockback',minigun:'Sprays bullets, tiny knockback',dynamite:'Explodes like a TNT blob, hurting every blob nearby',awpaw:'Tiny bullet, so aim carefully',spear:'Does 35 damage to armour blobs and bypasses shield blob shields',wildfire:'3 flaming arrows in a spread that bypass shield blob shields',clucker:'Lays 3 eggs in a row'};
 const MAX_DMG=40,MAX_BPS=20;
@@ -540,7 +546,8 @@ const UPDATES=[
   ["p","Signing back in always gives the Champion cat back if you still hold a top 3 world run."],
   ["p","Switching straight to another account no longer carries the last account's progress or Champion cat over."],
   ["p","A secret master key has been added..."],
-  ["p","If the Champion is the cat you use most, it now wears your second most used cat instead."]];
+  ["p","If the Champion is the cat you use most, it now wears your second most used cat instead."],
+  ["p","New special cat: Toby & Tillie."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
@@ -1358,7 +1365,7 @@ function cat(y,skin=SEL.skin,gun=S?.gun||SEL.gun,up=S?.up,noGun=false,dx=0){
     g.fillStyle='#111';g.beginPath();g.arc(17,-21,3,0,6.28);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(18,-22,1,0,6.28);g.fill();
   }else{
   // tail
-  g.strokeStyle=K.tail;g.lineWidth=10;g.lineCap='round';
+  g.strokeStyle=K.tail;g.lineWidth=K.fluffy?17:10;g.lineCap='round';
   g.beginPath();g.moveTo(-18,20);g.quadraticCurveTo(-48,10+Math.sin(t*4)*8,-38,-18);g.stroke();
   // body
   g.fillStyle=K.body;g.beginPath();g.ellipse(0,18,26,24,0,0,6.28);g.fill();
@@ -1371,7 +1378,9 @@ function cat(y,skin=SEL.skin,gun=S?.gun||SEL.gun,up=S?.up,noGun=false,dx=0){
     for(const yy of[-2,6,14]){g.beginPath();g.moveTo(-26,yy);g.quadraticCurveTo(-16,yy-4,-4,yy+2);g.stroke()}
     g.restore();
   }
+  if(K.blaze){g.fillStyle=K.belly;g.beginPath();g.ellipse(-10,12,13,11,-.2,0,6.28);g.fill();g.fillStyle=K.body;g.beginPath();g.ellipse(-8,14,7,5,-.2,0,6.28);g.fill()}
   g.fillStyle=K.belly;g.beginPath();g.ellipse(6,24,13,15,0,0,6.28);g.fill();
+  if(K.paws){g.fillStyle=K.paws;for(const px of[0,15]){g.beginPath();g.ellipse(px,40,7,4,0,0,6.28);g.fill()}}
   if(K.tabby){g.strokeStyle=K.stripe;g.lineWidth=3;g.lineCap='round';for(const yy of[2,12,22]){g.beginPath();g.moveTo(-24,yy);g.quadraticCurveTo(-15,yy-7,-7,yy-1);g.stroke()}}
   // head
   g.fillStyle=K.body;g.beginPath();g.arc(4,-18,22,0,6.28);g.fill();
@@ -1386,6 +1395,8 @@ function cat(y,skin=SEL.skin,gun=S?.gun||SEL.gun,up=S?.up,noGun=false,dx=0){
     g.fillStyle=K.body;g.beginPath();g.moveTo(9,-40);g.quadraticCurveTo(10,-26,8,-22);g.lineTo(4,-8);g.lineTo(18,-8);g.lineTo(12,-22);g.quadraticCurveTo(11,-30,11,-40);g.closePath();g.fill();
     g.restore();
   }
+  if(K.fluffy){g.fillStyle=K.body;for(const s of[-1,1]){const ex=4+s*20;g.beginPath();g.moveTo(ex,-14);g.lineTo(ex+s*8,-7);g.lineTo(ex-s*1,-3);g.fill()}}
+  if(K.blaze){g.fillStyle=K.belly;g.beginPath();g.ellipse(12,-8,11,9,0,0,6.28);g.fill();g.beginPath();g.moveTo(10,-39);g.lineTo(13,-39);g.lineTo(19,-14);g.lineTo(5,-14);g.closePath();g.fill()}
   // ears
   const EB=K.bigEars?1:0;
   for(const s of[-1,1]){g.fillStyle=K.oreo?'#2a2522':K.patch?K.patch[s<0?0:1]:K.body;g.beginPath();g.moveTo(4+s*8,-34);g.lineTo(4+s*(20+6*EB),-50-14*EB);g.lineTo(4+s*(22+4*EB),-26);g.fill()}
@@ -1398,7 +1409,8 @@ function cat(y,skin=SEL.skin,gun=S?.gun||SEL.gun,up=S?.up,noGun=false,dx=0){
   g.fillStyle=K.eye;for(const s of[-1,1]){g.beginPath();g.ellipse(8+s*8,-20,3,4.5,0,0,6.28);g.fill()}
   g.fillStyle='#111';for(const s of[-1,1]){g.beginPath();g.ellipse(8+s*8,-20,1.3,3.5,0,0,6.28);g.fill()}
   // nose + whiskers
-  g.fillStyle=K.oreo?'#e9a3a3':'#e8507a';g.beginPath();g.moveTo(10,-12);g.lineTo(16,-12);g.lineTo(13,-8);g.fill();
+  g.fillStyle=K.oreo||K.blaze?'#e9a3a3':'#e8507a';g.beginPath();g.moveTo(10,-12);g.lineTo(16,-12);g.lineTo(13,-8);g.fill();
+  if(K.blaze){g.fillStyle='#1f1d22';g.beginPath();g.arc(14.5,-10.5,1.2,0,6.28);g.fill()}
   g.strokeStyle=K.whisk;g.lineWidth=1.5;
   for(const d of[-3,1]){g.beginPath();g.moveTo(18,-10+d);g.lineTo(34,-12+d*2);g.stroke();g.beginPath();g.moveTo(8,-10+d);g.lineTo(-8,-12+d*2);g.stroke()}
   if(K.acc==='crown'){g.fillStyle='#ffd23f';g.strokeStyle='#b8860b';g.lineWidth=1.5;g.beginPath();g.moveTo(-8,-36);g.lineTo(-10,-52);g.lineTo(-2,-44);g.lineTo(4,-56);g.lineTo(10,-44);g.lineTo(18,-52);g.lineTo(16,-36);g.closePath();g.fill();g.stroke();g.fillStyle='#e8304a';g.beginPath();g.arc(4,-42,2.5,0,6.28);g.fill()}

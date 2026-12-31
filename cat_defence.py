@@ -199,6 +199,7 @@ UPDATES = [
     ("p", "Switching straight to another account no longer carries the last account's progress or Champion cat over."),
     ("p", "A secret master key has been added..."),
     ("p", "If the Champion is the cat you use most, it now wears your second most used cat instead."),
+    ("p", "New special cat: Toby & Tillie."),
 ]
 
 
@@ -237,7 +238,7 @@ GUN_RARITY = {"blaster": "common", "scatter": "common", "cannon": "common", "awp
               "minigun": "rare", "dynamite": "epic", "wildfire": "legendary", "clucker": "secret"}
 SKIN_RARITY = {"ginger": "common", "black": "common", "calico": "common", "white": "common", "grape": "rare",
                "ninja": "rare", "sandy": "rare", "kingcat": "epic", "cardboard": "epic", "goldie": "legendary",
-               "oreo": "special", "tabby": "special", "moshimaali": "special", "vespersaffy": "special", "chicken": "secret", "champion": "secret"}
+               "oreo": "special", "tabby": "special", "moshimaali": "special", "vespersaffy": "special", "tobytillie": "special", "chicken": "secret", "champion": "secret"}
 
 # the two brothers drawn by the Moshi & Maali skin (not pickable on their own)
 DUO_SKINS = {
@@ -247,6 +248,12 @@ DUO_SKINS = {
                    whisk="#ffffff88", big_ears=True, collar="#e9e4d8", tag="silver"),
     "saffy": dict(name="Saffy", body="#868a90", tail="#777b81", belly="#9ca0a6", stripe="#6d7177", eye="#c2c96a",
                   whisk="#ffffff88", big_ears=True, collar="#5f8f96", tag="bell"),
+    # Toby & Tillie (Oli, from photos): Toby is fluffy black with a white chest, white paws and a huge tail;
+    # Tillie is short-haired black and white with a white blaze, a white side patch and a black spot on her pink nose
+    "toby": dict(name="Toby", body="#1f1d22", tail="#1a181d", belly="#f4f1ea", stripe="#1f1d22", eye="#a3b05a",
+                 whisk="#ffffff88", fluffy=True, paws="#f4f1ea"),
+    "tillie": dict(name="Tillie", body="#1f1d22", tail="#1f1d22", belly="#f7f5f0", stripe="#1f1d22", eye="#b4c972",
+                   whisk="#ffffff88", blaze=True, paws="#f7f5f0"),
     "maali": dict(name="Maali", body="#6e6253", tail="#5a4f43", belly="#b8ab98", stripe="#2e261f", eye="#5fae6a",
                   whisk="#ffffff88", tabby=True, acc="witch", hat="#8f6bc4", hat_dk="#6a4a9c"),
 }
@@ -259,6 +266,7 @@ SKINS = {
     "calico": dict(name="Cheesecake", body="#f4f1ea", tail="#2b2b33", belly="#ffffff", stripe="#f4f1ea", eye="#1d3b12", whisk="#9a8f80", patch=("#f3922b", "#2b2b33")),
     "moshimaali": dict(name="Moshi & Maali", duo=("moshi", "maali")),  # two tabby brothers sharing one gun
     "vespersaffy": dict(name="Vesper & Saffy", duo=("saffy", "vesper")),  # two grey sisters, Vesper behind on the left
+    "tobytillie": dict(name="Toby & Tillie", duo=("tillie", "toby")),  # Oli: Toby sits behind, Tillie holds the gun
     # Champion (Oli): secret cat for a top 3 world run: your most used cat wearing a gold, silver or bronze medal
     "champion": dict(name="Champion", body="#e8893a", tail="#d0702a", belly="#fff1dc", stripe="#c4621f", eye="#2f9e44", whisk="#ffffff", unlock="medal", lock_msg="Secret!"),
     "chicken": dict(name="Nugget", body="#fbf8f1", tail="#e6dfd0", belly="#ffffff", stripe="#fbf8f1", eye="#111111", whisk="#fbf8f1", chicken=True, unlock="chicken", lock_msg="Secret! Type the code on the home screen"),  # a chicken who thinks it's a cat
@@ -1763,7 +1771,7 @@ class Game:
             p.circle(17, -21, 3, "#111111")
             p.circle(18, -22, 1, "#ffffff")
         else:
-            p.stroke(p.quad((-18, 20), (-48, 10 + math.sin(t * 4) * 8), (-38, -18)), K["tail"], 10)  # tail
+            p.stroke(p.quad((-18, 20), (-48, 10 + math.sin(t * 4) * 8), (-38, -18)), K["tail"], 17 if K.get("fluffy") else 10)  # tail
             p.ellipse(0, 18, 26, 24, K["body"])  # body
             if K.get("patch"):
                 p.ellipse(-12, 10, 12, 14, K["patch"][0], .4)
@@ -1772,7 +1780,13 @@ class Game:
                 p.ellipse(-11, 10, 13, 17, "#2a2522", .25)
                 for yy in (-2, 6, 14):
                     p.stroke(p.quad((-22, yy), (-14, yy - 4), (-4, yy + 2), 6), "#5a4a3e", 1.5)
+            if K.get("blaze"):  # Tillie's white side patch with a black spot in it
+                p.ellipse(-10, 12, 13, 11, K["belly"], -.2)
+                p.ellipse(-8, 14, 7, 5, K["body"], -.2)
             p.ellipse(6, 24, 13, 15, K["belly"])
+            if K.get("paws"):
+                for px in (0, 15):
+                    p.ellipse(px, 40, 7, 4, K["paws"])
             if K.get("tabby"):  # tabby stripes on the back
                 for yy in (2, 12, 22):
                     p.stroke(p.quad((-24, yy), (-15, yy - 7), (-7, yy - 1), 6), K["stripe"], 3)
@@ -1787,6 +1801,13 @@ class Game:
                 for xx in (-10, -4, 16, 22):
                     p.line(xx, -36, xx + 1, -28, "#5a4a3e", 1.5)
                 p.poly([(9, -40), (8, -22), (4, -8), (18, -8), (12, -22), (11, -40)], K["body"])
+            if K.get("fluffy"):  # fluffy cheek tufts
+                for s in (-1, 1):
+                    ex = 4 + s * 20
+                    p.poly([(ex, -14), (ex + s * 8, -7), (ex - s, -3)], K["body"])
+            if K.get("blaze"):  # white muzzle and blaze
+                p.ellipse(12, -8, 11, 9, K["belly"])
+                p.poly([(10, -39), (13, -39), (19, -14), (5, -14)], K["belly"])
             for s in (-1, 1):  # ears
                 c = "#2a2522" if K.get("oreo") else (K["patch"][0 if s < 0 else 1] if K.get("patch") else K["body"])
                 eb = 1 if K.get("big_ears") else 0
@@ -1799,7 +1820,9 @@ class Game:
                 p.ellipse(6 + s * 8, -20, 5, 6, "#ffffff")
                 p.ellipse(8 + s * 8, -20, 3, 4.5, K["eye"])
                 p.ellipse(8 + s * 8, -20, 1.3, 3.5, "#111111")
-            p.poly([(10, -12), (16, -12), (13, -8)], "#e9a3a3" if K.get("oreo") else "#e8507a")  # nose
+            p.poly([(10, -12), (16, -12), (13, -8)], "#e9a3a3" if K.get("oreo") or K.get("blaze") else "#e8507a")  # nose
+            if K.get("blaze"):
+                p.circle(14.5, -10.5, 1.2, "#1f1d22")
             for d in (-3, 1):  # whiskers
                 p.line(18, -10 + d, 34, -12 + d * 2, K["whisk"], 1.5)
                 p.line(8, -10 + d, -8, -12 + d * 2, K["whisk"], 1.5)
