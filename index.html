@@ -26,7 +26,7 @@ canvas{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 10px
 #over{inset:auto;top:0;left:16px;width:968px;height:544.5px;transform-origin:0 0}
 #revealTitle .rar{font:400 14px "Jersey 10",sans-serif;text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:2px 10px}
 #revealCv{width:min(520px,90%);height:auto;box-shadow:none;background:transparent}.opt.newone{cursor:default}.opt.newone canvas{filter:brightness(0) opacity(.85)}.unlockBtn{margin-top:4px;min-height:0;padding:4px 18px;font-size:15px;animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.08)}}#pGun .opts{gap:8px}.stat{display:flex;align-items:center;gap:4px;width:100%;font:400 10px "Jersey 10",sans-serif}.stat em{font-style:normal;white-space:nowrap}.stat em:first-child{width:50px;text-align:left}.stat em:last-child{width:28px;text-align:right}.track{flex:1;height:7px;background:#0002;border-radius:4px;overflow:hidden}.track span{display:block;height:100%;border-radius:4px}#pGun .opt small u{text-decoration:none;font-weight:800;font-size:10px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}#pGun .opt canvas{width:84px!important}#pGun h2{font-size:clamp(28px,4.5vw,40px)}#pGun{gap:10px}.opt .rar{font:400 11px "Jersey 10",sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.06em;background:#3a1d10;color:#fff4e0;border-radius:999px;padding:0 8px;align-self:flex-start}#pGun .opt{width:140px;padding:4px 4px 6px}#pGun .opt canvas{width:120px}#pGun .opt small{font-size:11px;line-height:1.25}
-#pSkin .opts{gap:8px;padding:0}.sects{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:center;align-items:flex-start;padding:0 12px}.sect{display:flex;flex-direction:column;gap:6px;background:#3a1d1055;border-radius:16px;padding:6px 10px 10px}.sect h3{margin:0;font:400 22px "Jersey 10",sans-serif;color:#ffd23f;text-align:center;letter-spacing:.03em}.sect:first-child .opts{max-width:552px}.sect:last-child .opts{max-width:328px}#pSkin .opt{width:104px;padding:4px 4px 6px}#pSkin .opt canvas{width:92px}#pSkin .opt small{font-size:11px;line-height:1.25}#pSkin h2,#pBadges h2{font-size:clamp(30px,5vw,44px)}
+#pSkin .opts{gap:8px;padding:0}.sects{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:center;align-items:flex-start;padding:0 12px}.sect{display:flex;flex-direction:column;gap:6px;background:#3a1d1055;border-radius:16px;padding:6px 10px 10px}.sect h3{margin:0;font:400 22px "Jersey 10",sans-serif;color:#ffd23f;text-align:center;letter-spacing:.03em}.sect:first-child .opts{max-width:476px}.sect:last-child .opts{max-width:380px}#pSkin .opt{width:82px;padding:3px 2px 5px;font-size:14px}#pSkin .opt canvas{width:74px}#pSkin .opt small{font-size:10px;line-height:1.2}#pSkin h2,#pBadges h2{font-size:clamp(30px,5vw,44px)}
 .panel{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
 .panel[hidden]{display:none}
 .menu{display:flex;flex-direction:column;gap:12px;width:min(260px,80%)}
@@ -547,7 +547,8 @@ const UPDATES=[
   ["p","Switching straight to another account no longer carries the last account's progress or Champion cat over."],
   ["p","A secret master key has been added..."],
   ["p","If the Champion is the cat you use most, it now wears your second most used cat instead."],
-  ["p","New special cat: Toby & Tillie."]];
+  ["p","New special cat: Toby & Tillie."],
+  ["p","Pick your cat cards are a bit smaller, so every cat fits without scrolling."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}

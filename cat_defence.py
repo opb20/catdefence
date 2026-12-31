@@ -200,6 +200,7 @@ UPDATES = [
     ("p", "A secret master key has been added..."),
     ("p", "If the Champion is the cat you use most, it now wears your second most used cat instead."),
     ("p", "New special cat: Toby & Tillie."),
+    ("p", "Pick your cat cards are a bit smaller, so every cat fits without scrolling."),
 ]
 
 
@@ -2302,7 +2303,7 @@ class Game:
         if key == "skin":
             # cat picker has 2 sections (Oli): Normal Cats and Special Cats, side by side
             groups = [("Normal Cats", [i for i in ids if rm.get(i) not in ("special", "secret")], 5),
-                      ("Special Cats", [i for i in ids if rm.get(i) in ("special", "secret")], 3)]
+                      ("Special Cats", [i for i in ids if rm.get(i) in ("special", "secret")], 4)]
             widths = [gc * card_w + (gc - 1) * gap for _, _, gc in groups]
             sx = (W - sum(widths) - 40) / 2
             for (gname, gids, gc), gw in zip(groups, widths):
@@ -2914,7 +2915,7 @@ class Game:
             elif self.screen == "gun":
                 self.draw_picker("Pick your weapon", GUNS, "gun", 178, 192, 5)
             elif self.screen == "skin":
-                self.draw_picker("Pick your cat", SKINS, "skin", 104, 120, 7)
+                self.draw_picker("Pick your cat", SKINS, "skin", 92, 114, 7)  # smaller cards so every cat fits (Oli)
             elif self.screen in ("badges", "pbadges"):
                 self.draw_badges()
             elif self.screen == "end":
