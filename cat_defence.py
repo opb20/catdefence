@@ -202,6 +202,7 @@ UPDATES = [
     ("p", "New special cat: Toby & Tillie."),
     ("p", "Pick your cat cards are a bit smaller, so every cat fits without scrolling."),
     ("p", "Something special now happens every 1st of January..."),
+    ("p", "New dark green sign next to the title: Pythons in Program Studios, with a pixel python slithering through it."),
 ]
 
 
@@ -2802,11 +2803,43 @@ class Game:
     def draw_hud(self):
         self.win.fill(parse(INK)[:3])
         hp = Pen(self.win)
-        if new_year():  # Oli: a Happy New Year sign under every Cat Defence title on the 1st of January
+        ny = new_year()
+        if ny:  # Oli: a Happy New Year sign under every Cat Defence title on the 1st of January
             hp.text("Cat Defence", 16, 27, 24, ORANGE, big=True)
             hp.text("Happy New Year!", 16, 45, 14, "#ffd23f" if int(self.t * 1.6) % 2 else "#ff8fd0", big=True)
         else:
             hp.text("Cat Defence", 16, 38, 30, ORANGE, big=True)
+        # Oli: a dark green studio sign next to the top title
+        sx = 16 + hp.font(24 if ny else 30, True).size("Cat Defence")[0] + 14
+        sw = hp.font(14).size("Pythons in Program Studios")[0] + 20
+        hp.rrect(sx + 3, 14, sw, 26, 3, "#00000066")
+        hp.rrect(sx - 2, 9, sw + 4, 30, 3, "#0f3318")
+        hp.rrect(sx, 11, sw, 26, 2, "#1d5a2c")
+        # Oli: a pixel python slithers through the sign, weaving behind and in front of the words
+        P, T, L = 3, self.t, 18
+        gw, gh = (sw + 2) // P, 26 // P
+        head = (T * 9) % (gw + L + 6) - 3
+        segs = []
+        for i in range(L, -1, -1):
+            x = round(head - i)
+            if 0 <= x < gw:
+                y = round(gh / 2 - 1 + math.sin(x * .42) * (gh / 2 - 2.5))
+                segs.append((i, x, y, math.cos(x * .42) > 0))
+
+        def snake(front):
+            for i, x, y, f in segs:
+                if f != front:
+                    continue
+                px, py = sx + x * P, 11 + y * P
+                hp.rect(px, py, P, P * (1 if i > L - 3 else 2), "#5f8f22" if i == 0 else "#3e6b1a" if i % 4 == 2 else "#a6d84e")
+                if i == 0:
+                    hp.rect(px + P, py, P, 2 * P, "#5f8f22")
+                    hp.rect(px + P, py, P, P, "#111111")
+                    if math.sin(T * 12) > 0:
+                        hp.rect(px + 2 * P, py + P, P, P, "#e8303a")
+        snake(False)
+        hp.text("Pythons in Program Studios", sx + 10, 30, 14, "#eafbe8")
+        snake(True)
         S = self.S
         if S and S.get("tut") and self.screen in ("play", "pause", "tutend"):
             hp.text(f"Tutorial  -  Step {min(S['tut']['i'] + 1, len(TUT_STEPS))} of {len(TUT_STEPS)}", W - 16, 32, 16, CREAM, "right")

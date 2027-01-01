@@ -115,7 +115,7 @@ button,canvas,.opt,#pad{-webkit-user-select:none;user-select:none;-webkit-touch-
 @media (orientation:landscape) and (max-height:520px){
   body{height:100dvh;min-height:0;overflow:hidden;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
   header{position:fixed;top:4px;left:50%;transform:translateX(-50%);width:auto;max-width:none;padding:0;z-index:5;pointer-events:none}
-  header h1,.keys,#rotate{display:none}
+  header h1,header .studio,.keys,#rotate{display:none}
   #hud{font-size:12px;background:#3a1d10cc;border-radius:999px;padding:1px 12px;white-space:nowrap}
   .wrap{width:min(calc(100vw - 190px),calc(100dvh * 16 / 9));max-width:none;padding:0}
   #pauseBtn{right:8px}
@@ -147,6 +147,8 @@ button,canvas,.opt,#pad{-webkit-user-select:none;user-select:none;-webkit-touch-
 .lb::after{content:"";position:absolute;left:-6px;right:-6px;bottom:-5px;height:4px;border-radius:2px;background:#d4a017}
 input{-webkit-user-select:text;user-select:text;touch-action:auto}
 #hud:empty{display:none}
+/* Oli: a dark green studio sign next to the top title */
+.ttlRow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.studio{font:400 17px/1 "Jersey 10",sans-serif;color:#eafbe8;background:#1d5a2c;border:3px solid #0f3318;padding:5px 12px 4px;box-shadow:3px 3px 0 #0006,inset 2px 2px 0 #ffffff22;letter-spacing:.04em;white-space:nowrap;position:relative}.snk{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;box-shadow:none;background:none;border-radius:0}.stxt{position:relative;z-index:1}.snk.front{z-index:2}
 .hny{font:400 22px/1 "Jersey 10",sans-serif;color:#ffd23f;text-shadow:2px 2px 0 #3a1d10;letter-spacing:.05em;animation:hny 1.2s ease-in-out infinite}#home .hny{margin:-12px 0 -8px;font-size:22px}@keyframes hny{50%{color:#ff8fd0}}
 .ver{font:400 16px "Jersey 10",sans-serif;color:#fff4e0;opacity:.85;vertical-align:middle;letter-spacing:.02em}
 /* pixel-art look (Oli): square corners, chunky pixel borders, crisp scaling */
@@ -160,7 +162,7 @@ h1,h2,.sect h3{text-shadow:3px 3px 0 #3a1d10;letter-spacing:.04em}
 </style>
 </head>
 <body>
-<header><div><h1>Cat Defence</h1><div class="hny" hidden>Happy New Year!</div></div><div id="hud"></div></header>
+<header><div><div class="ttlRow"><h1>Cat Defence</h1><span class="studio"><canvas class="snk"></canvas><span class="stxt">Pythons in Program Studios</span><canvas class="snk front"></canvas></span></div><div class="hny" hidden>Happy New Year!</div></div><div id="hud"></div></header>
 <div class="wrap">
   <canvas id="c" width="960" height="540" aria-label="Game field"></canvas>
   <button id="pauseBtn" hidden aria-label="Pause game">❚❚ Pause</button>
@@ -422,6 +424,19 @@ function renderBadges(){
 }
 // Oli: a Happy New Year sign under every Cat Defence title, on every 1st of January (your own clock)
 {const d=new Date();for(const el of document.querySelectorAll('.hny'))el.hidden=!(d.getMonth()===0&&d.getDate()===1)}
+// Oli: a pixel python slithers through the studio sign, weaving in front of and behind the words
+function drawSnake(){
+  const s=document.querySelector('.studio'),cs=s?s.querySelectorAll('.snk'):[];
+  if(s&&s.offsetParent!==null){
+    const P=3,cw=Math.ceil(s.clientWidth/P),ch=Math.ceil(s.clientHeight/P),T=performance.now()/1000,L=18,head=(T*9)%(cw+L+6)-3;
+    for(const c of cs){if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}c.getContext('2d').clearRect(0,0,cw,ch)}
+    const yAt=x=>Math.round(ch/2-1+Math.sin(x*.42)*(ch/2-2.5));
+    for(let i=L;i>=0;i--){const x=Math.round(head-i),y=yAt(x),c=cs[Math.cos(x*.42)>0?1:0].getContext('2d');
+      c.fillStyle=i===0?'#5f8f22':i%4===2?'#3e6b1a':'#a6d84e';c.fillRect(x,y,1,i>L-3?1:2);
+      if(i===0){c.fillRect(x+1,y,1,2);c.fillStyle='#111';c.fillRect(x+1,y,1,1);if(Math.sin(T*12)>0){c.fillStyle='#e8303a';c.fillRect(x+2,y+1,1,1)}}}
+  }
+  requestAnimationFrame(drawSnake)}
+requestAnimationFrame(drawSnake);
 const panels=['home','pGun','pSkin','pBadges','pReset','pEnd','pPause','pReveal','pLog','pLeader','pCode','pRun','pPlay','pTut','pAccount','pAcForm','pProfile','pAccounts'].map(i=>document.getElementById(i));
 function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
   const paused=S&&S.mode==='pause'&&(id==='pPause'||id==='pBadges');
@@ -553,7 +568,8 @@ const UPDATES=[
   ["p","If the Champion is the cat you use most, it now wears your second most used cat instead."],
   ["p","New special cat: Toby & Tillie."],
   ["p","Pick your cat cards are a bit smaller, so every cat fits without scrolling."],
-  ["p","Something special now happens every 1st of January..."]];
+  ["p","Something special now happens every 1st of January..."],
+  ["p","New dark green sign next to the title: Pythons in Program Studios, with a pixel python slithering through it."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}
