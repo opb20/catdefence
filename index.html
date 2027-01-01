@@ -147,6 +147,7 @@ button,canvas,.opt,#pad{-webkit-user-select:none;user-select:none;-webkit-touch-
 .lb::after{content:"";position:absolute;left:-6px;right:-6px;bottom:-5px;height:4px;border-radius:2px;background:#d4a017}
 input{-webkit-user-select:text;user-select:text;touch-action:auto}
 #hud:empty{display:none}
+.hny{font:400 22px/1 "Jersey 10",sans-serif;color:#ffd23f;text-shadow:2px 2px 0 #3a1d10;letter-spacing:.05em;animation:hny 1.2s ease-in-out infinite}#home .hny{margin:-12px 0 -8px;font-size:22px}@keyframes hny{50%{color:#ff8fd0}}
 .ver{font:400 16px "Jersey 10",sans-serif;color:#fff4e0;opacity:.85;vertical-align:middle;letter-spacing:.02em}
 /* pixel-art look (Oli): square corners, chunky pixel borders, crisp scaling */
 *{font-synthesis:none}
@@ -159,13 +160,14 @@ h1,h2,.sect h3{text-shadow:3px 3px 0 #3a1d10;letter-spacing:.04em}
 </style>
 </head>
 <body>
-<header><h1>Cat Defence</h1><div id="hud"></div></header>
+<header><div><h1>Cat Defence</h1><div class="hny" hidden>Happy New Year!</div></div><div id="hud"></div></header>
 <div class="wrap">
   <canvas id="c" width="960" height="540" aria-label="Game field"></canvas>
   <button id="pauseBtn" hidden aria-label="Pause game">❚❚ Pause</button>
   <div id="over">
     <div class="panel" id="home">
       <h2>Cat Defence <small id="ver" class="ver"></small></h2>
+      <div class="hny" hidden>Happy New Year!</div>
       <p>Blobs are marching across the desert toward your cardboard box castle. Survive all 10 levels!</p>
       <div class="menu"><button id="mPlay">Play</button><button id="mGun" class="ghost">Choose weapon</button><button id="mSkin" class="ghost">Choose cat</button><button id="mBadges" class="ghost">Badges</button><button id="mLeader" class="ghost">Leaderboard</button></div>
       <div class="chosen" id="chosen"></div>
@@ -418,6 +420,8 @@ function renderBadges(){
   document.getElementById('badgeList').innerHTML=BADGES.map(b=>{const v=STATS[b.id]||0,n=tierOf(b,v),next=b.goals[n];
     return '<div class="badge"><div class="medal" style="background:'+TIERS[n][0]+'">'+TIERS[n][1]+'</div><div><b>'+b.name+' · '+TIERS[n][2]+'</b><small>'+b.what+': '+v+(next?' · '+TIERS[n+1][2]+' at '+next:' · Gold earned!')+'</small><small>Gold reward: '+(b.reward?(n===3?b.reward+' (unlocked!)':b.reward):'secret')+'</small><div class="pips">'+b.goals.map((g,i)=>'<i style="background:'+(i<n?TIERS[i+1][0]:'')+'" title="'+TIERS[i+1][2]+': '+g+'"></i>').join('')+'</div></div></div>'}).join('');
 }
+// Oli: a Happy New Year sign under every Cat Defence title, on every 1st of January (your own clock)
+{const d=new Date();for(const el of document.querySelectorAll('.hny'))el.hidden=!(d.getMonth()===0&&d.getDate()===1)}
 const panels=['home','pGun','pSkin','pBadges','pReset','pEnd','pPause','pReveal','pLog','pLeader','pCode','pRun','pPlay','pTut','pAccount','pAcForm','pProfile','pAccounts'].map(i=>document.getElementById(i));
 function show(id){over.hidden=false;for(const p of panels)p.hidden=p.id!==id;
   const paused=S&&S.mode==='pause'&&(id==='pPause'||id==='pBadges');
@@ -548,7 +552,8 @@ const UPDATES=[
   ["p","A secret master key has been added..."],
   ["p","If the Champion is the cat you use most, it now wears your second most used cat instead."],
   ["p","New special cat: Toby & Tillie."],
-  ["p","Pick your cat cards are a bit smaller, so every cat fits without scrolling."]];
+  ["p","Pick your cat cards are a bit smaller, so every cat fits without scrolling."],
+  ["p","Something special now happens every 1st of January..."]];
 function versions(){let a=0,b=0,c=0;return UPDATES.map(([sz,txt])=>{
   if(sz==='O'){a=1;b=0;c=0}else if(sz==='M'){a++;b=0;c=0}else if(sz==='m'){b++;c=0}else c++;
   return{name:a+'.'+b+'.'+c,sz,txt}})}

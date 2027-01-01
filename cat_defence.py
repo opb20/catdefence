@@ -201,6 +201,7 @@ UPDATES = [
     ("p", "If the Champion is the cat you use most, it now wears your second most used cat instead."),
     ("p", "New special cat: Toby & Tillie."),
     ("p", "Pick your cat cards are a bit smaller, so every cat fits without scrolling."),
+    ("p", "Something special now happens every 1st of January..."),
 ]
 
 
@@ -341,6 +342,12 @@ class Save:
     @property
     def stats(self):
         return self.data["stats"]
+
+
+def new_year():
+    """True on the 1st of January (the computer's own clock)."""
+    d = time.localtime()
+    return d.tm_mon == 1 and d.tm_mday == 1
 
 
 def tier_of(badge, v):
@@ -2209,6 +2216,8 @@ class Game:
         self.title("Cat Defence", 110)
         tw = p.font(50, True).size("Cat Defence")[0]
         p.text("v" + versions()[-1][0], W / 2 + tw / 2 + 8, 104, 16, CREAM)  # version next to the title (Oli)
+        if new_year():
+            p.text("Happy New Year!", W / 2, 131, 20, "#ffd23f" if int(self.t * 1.6) % 2 else "#ff8fd0", "center", True)
         p.text("Blobs are marching across the desert toward your cardboard box castle.", W / 2, 150, 17, CREAM, "center")
         p.text("Survive all 10 levels!", W / 2, 174, 17, CREAM, "center")
         bx = W / 2 - 130
@@ -2793,7 +2802,11 @@ class Game:
     def draw_hud(self):
         self.win.fill(parse(INK)[:3])
         hp = Pen(self.win)
-        hp.text("Cat Defence", 16, 38, 30, ORANGE, big=True)
+        if new_year():  # Oli: a Happy New Year sign under every Cat Defence title on the 1st of January
+            hp.text("Cat Defence", 16, 27, 24, ORANGE, big=True)
+            hp.text("Happy New Year!", 16, 45, 14, "#ffd23f" if int(self.t * 1.6) % 2 else "#ff8fd0", big=True)
+        else:
+            hp.text("Cat Defence", 16, 38, 30, ORANGE, big=True)
         S = self.S
         if S and S.get("tut") and self.screen in ("play", "pause", "tutend"):
             hp.text(f"Tutorial  -  Step {min(S['tut']['i'] + 1, len(TUT_STEPS))} of {len(TUT_STEPS)}", W - 16, 32, 16, CREAM, "right")
